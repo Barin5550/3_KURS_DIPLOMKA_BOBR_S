@@ -1,6 +1,7 @@
 // Главный экран (вкладка «Главная», маршрут /home).
-// Слой: presentation (интерфейс). Показывает приветствие, карточку прогресса
-// активного плана, баннер о пропущенных занятиях и занятия на сегодня.
+// Слой: presentation (интерфейс). Без плана — знакомство с приложением и
+// три шага до первого плана. С планом — прогресс, «что делать сейчас»,
+// занятия на сегодня и быстрые действия.
 // Экран открывает роутер (core/router/app_router.dart) внутри MainShell —
 // оболочки с нижней панелью вкладок.
 import 'package:flutter/material.dart';
@@ -64,19 +65,9 @@ class HomeScreen extends ConsumerWidget {
           // План загружен: если его нет — пустое состояние с призывом
           // создать план, иначе — основное содержимое главной.
           data: (plan) => plan == null
-              // Плана нет: иконка, пояснение и кнопка «Создать план».
-              // Она ведёт на онбординг — пошаговую настройку плана
-              // (направление, тест, расписание).
-              ? EmptyState(
-                  key: const Key('home_empty'),
-                  icon: Icons.route,
-                  title: 'У вас пока нет плана',
-                  message:
-                      'Выберите направление, пройдите короткий тест и укажите, '
-                      'сколько времени готовы уделять учёбе.',
-                  actionLabel: 'Создать план',
-                  onAction: () => context.push('/onboarding'),
-                )
+              // Плана нет: что умеет приложение, три шага и кнопка
+              // «Создать план» — она ведёт на онбординг.
+              ? const _Welcome(key: Key('home_empty'))
               // План есть: показываем прогресс и занятия на сегодня.
               : _HomeBody(plan: plan),
         ),
@@ -86,7 +77,8 @@ class HomeScreen extends ConsumerWidget {
 }
 
 /// Основное содержимое главной, когда активный план есть: карточка
-/// прогресса, баннер пропусков, занятия на сегодня и кнопка Pomodoro.
+/// прогресса, баннер пропусков, «что делать сейчас», занятия на сегодня
+/// и быстрые действия.
 class _HomeBody extends ConsumerWidget {
   /// Создаёт тело главной для плана [plan].
   const _HomeBody({required this.plan});
@@ -121,6 +113,8 @@ class _HomeBody extends ConsumerWidget {
             .firstOrNull;
         // Серия: сколько дней подряд пользователь занимался.
         final streak = _streak(sessions, today);
+        // Первое невыполненное занятие на сегодня — «что делать сейчас».
+        final focus = todays.where((s) => !s.isDone).firstOrNull;
 
         // Прокручиваемый список блоков главной с отступом 16 по краям.
         return ListView(
@@ -139,6 +133,12 @@ class _HomeBody extends ConsumerWidget {
               const SizedBox(height: 12),
               _MissedBanner(plan: plan, missed: progress.missedSessions),
             ],
+            // Ближайшее невыполненное занятие на сегодня — крупная карточка
+            // «Сейчас по плану» с кнопкой «Начать».
+            if (focus != null) ...[
+              const SizedBox(height: 12),
+              _FocusCard(session: focus),
+            ],
             const SizedBox(height: 8),
             // Заголовок «Сегодня, 5 октября»; справа — счётчик
             // «выполнено X из Y», если на сегодня есть занятия.
@@ -151,21 +151,10 @@ class _HomeBody extends ConsumerWidget {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
             ),
-            // На сегодня занятий нет — карточка «выходной» с темой и датой
-            // следующего занятия или сообщением, что план выполнен.
+            // Сегодняшних занятий нет — карточка «Что дальше» показывает
+            // тему и дату следующего занятия.
             if (todays.isEmpty)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.weekend_outlined),
-                  title: const Text('Сегодня занятий нет'),
-                  subtitle: Text(
-                    next == null
-                        ? 'Все занятия плана выполнены!'
-                        : 'Следующее: ${next.topicTitle}, '
-                              '${Fmt.dayWithWeekday(next.date)}',
-                  ),
-                ),
-              )
+              _NextStepCard(next: next, today: today)
             // Иначе — карточка для каждого сегодняшнего занятия.
             else
               for (final s in todays)
@@ -186,13 +175,10 @@ class _HomeBody extends ConsumerWidget {
                     onTap: () => context.push('/session/${s.id}'),
                   ),
                 ),
-            const SizedBox(height: 12),
-            // Кнопка с рамкой «Запустить Pomodoro» — открывает таймер.
-            OutlinedButton.icon(
-              icon: const Icon(Icons.timer_outlined),
-              label: const Text('Запустить Pomodoro'),
-              onPressed: () => context.push('/pomodoro'),
-            ),
+            const SizedBox(height: 8),
+            // Быстрые действия: таймер, заметки, темы и статистика.
+            const SectionTitle('Быстрые действия'),
+            const _QuickActions(),
           ],
         );
       },
@@ -425,6 +411,334 @@ class _MissedBannerState extends ConsumerState<_MissedBanner> {
               child: const Text('Перестроить'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Главная нового пользователя (плана ещё нет): что делает приложение,
+/// три шага до первого плана и кнопка «Создать план».
+class _Welcome extends ConsumerWidget {
+  /// Создаёт приветственный блок.
+  const _Welcome({super.key});
+
+  /// Строит прокручиваемый список: синяя карточка, шаги, ссылка на темы.
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    // Названия направлений из каталога для подсказки в первом шаге.
+    // Пока каталог не загружен, подсказка общая.
+    final directions = ref.watch(directionsProvider).value;
+    final examples = directions == null || directions.isEmpty
+        ? 'Например, программирование или английский.'
+        : '${directions.map((d) => d.title).join(', ')}.';
+    final white70 = Colors.white.withValues(alpha: .8);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Синяя карточка: логотип, что умеет приложение и главная кнопка.
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.navy, AppColors.navyDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppLogo(size: 56),
+              const SizedBox(height: 16),
+              Text(
+                'Маршрут составит план учёбы за вас',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Выберите, что хотите изучить, — приложение разложит темы '
+                'по дням с учётом того, что вы уже знаете, и вашего '
+                'свободного времени.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: white70),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                key: const Key('home_create_plan'),
+                icon: const Icon(Icons.add),
+                label: const Text('Создать план'),
+                onPressed: () => context.push('/onboarding'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        const SectionTitle('Как это работает'),
+        _Step(number: 1, title: 'Выберите направление', text: examples),
+        const _Step(
+          number: 2,
+          title: 'Пройдите короткий тест',
+          text: 'Темы, которые вы уже знаете, в план не попадут.',
+        ),
+        const _Step(
+          number: 3,
+          title: 'Укажите своё время',
+          text:
+              'Дни и часы в неделю. План сам добавит повторения и '
+              'перестроится, если занятие пропущено.',
+        ),
+        const SizedBox(height: 8),
+        // Можно сначала просто посмотреть каталог тем.
+        TextButton.icon(
+          icon: const Icon(Icons.explore_outlined),
+          label: const Text('Сначала посмотреть темы'),
+          onPressed: () => context.go('/topics'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Один шаг из «Как это работает»: номер в кружке, заголовок и пояснение.
+class _Step extends StatelessWidget {
+  /// Создаёт шаг с номером [number].
+  const _Step({required this.number, required this.title, required this.text});
+
+  /// Номер шага (1, 2, 3).
+  final int number;
+
+  /// Короткое название шага.
+  final String title;
+
+  /// Пояснение под названием.
+  final String text;
+
+  /// Строит строку шага.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Номер в оранжевом кружке.
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: AppColors.orange.withValues(alpha: .18),
+            child: Text(
+              '$number',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.orange,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  text,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Крупная карточка «Сейчас по плану»: тема ближайшего невыполненного
+/// занятия на сегодня и кнопка, которая открывает это занятие.
+class _FocusCard extends StatelessWidget {
+  /// Создаёт карточку для занятия [session].
+  const _FocusCard({required this.session});
+
+  /// Занятие, которое стоит сделать сейчас.
+  final StudySession session;
+
+  /// Строит карточку.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // «Изучение · часть 1 из 2 · 45 мин».
+    final details = [
+      session.kind.label,
+      if (session.totalParts > 1)
+        'часть ${session.part} из ${session.totalParts}',
+      Fmt.minutes(session.minutes),
+    ].join(' · ');
+    return Card(
+      key: const Key('home_focus'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Сейчас по плану',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(session.topicTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              details,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Начать занятие'),
+              onPressed: () => context.push('/session/${session.id}'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Карточка на день без занятий: тема и дата следующего занятия или
+/// поздравление, если весь план выполнен.
+class _NextStepCard extends StatelessWidget {
+  /// Создаёт карточку; [next] — следующее занятие или `null`.
+  const _NextStepCard({required this.next, required this.today});
+
+  /// Ближайшее невыполненное занятие после сегодняшнего дня.
+  final StudySession? next;
+
+  /// Сегодняшняя дата (для подписи «завтра»).
+  final DateTime today;
+
+  /// Строит карточку.
+  @override
+  Widget build(BuildContext context) {
+    final next = this.next;
+    // План выполнен целиком.
+    if (next == null) {
+      return const Card(
+        child: ListTile(
+          leading: Icon(Icons.emoji_events_outlined, color: AppColors.orange),
+          title: Text('Сегодня занятий нет'),
+          subtitle: Text('Все занятия плана выполнены!'),
+        ),
+      );
+    }
+    // «Завтра» вместо даты, если следующее занятие завтра.
+    final when = isSameDay(next.date, addDays(today, 1))
+        ? 'завтра'
+        : Fmt.dayWithWeekday(next.date);
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.weekend_outlined),
+        title: const Text('Сегодня занятий нет — можно отдохнуть'),
+        subtitle: Text('Следующее: ${next.topicTitle}, $when'),
+        trailing: const Icon(Icons.chevron_right),
+        // Можно заглянуть в занятие заранее.
+        onTap: () => context.push('/session/${next.id}'),
+      ),
+    );
+  }
+}
+
+/// Ряд из четырёх быстрых действий: Pomodoro, заметки, темы, статистика.
+class _QuickActions extends StatelessWidget {
+  /// Создаёт ряд быстрых действий.
+  const _QuickActions();
+
+  /// Строит ряд одинаковых плиток.
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _QuickAction(
+          icon: Icons.timer_outlined,
+          label: 'Pomodoro',
+          onTap: () => context.push('/pomodoro'),
+        ),
+        const SizedBox(width: 8),
+        _QuickAction(
+          icon: Icons.sticky_note_2_outlined,
+          label: 'Заметки',
+          onTap: () => context.push('/notes'),
+        ),
+        const SizedBox(width: 8),
+        _QuickAction(
+          icon: Icons.explore_outlined,
+          label: 'Темы',
+          onTap: () => context.go('/topics'),
+        ),
+        const SizedBox(width: 8),
+        _QuickAction(
+          icon: Icons.insights_outlined,
+          label: 'Статистика',
+          onTap: () => context.go('/stats'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Плитка быстрого действия: иконка и подпись в одну строку.
+class _QuickAction extends StatelessWidget {
+  /// Создаёт плитку.
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  /// Иконка действия.
+  final IconData icon;
+
+  /// Подпись под иконкой.
+  final String label;
+
+  /// Что сделать по нажатию.
+  final VoidCallback onTap;
+
+  /// Строит плитку, которая делит ширину ряда поровну с соседями.
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: Column(
+              children: [
+                Icon(icon, color: theme.colorScheme.primary),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

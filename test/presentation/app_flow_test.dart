@@ -98,6 +98,9 @@ void main() {
     await tapAndSettle(tester, find.byKey(const Key('preview_save')));
     expect(find.text('Flutter-разработчик'), findsWidgets);
     expect(find.textContaining('Сегодня, 12 октября'), findsOneWidget);
+    // Главная подсказывает, с какого занятия начать.
+    expect(find.byKey(const Key('home_focus')), findsOneWidget);
+    expect(find.text('Начать занятие'), findsOneWidget);
 
     // Отмечаем первое занятие дня.
     final checkbox = find.byType(Checkbox).first;
