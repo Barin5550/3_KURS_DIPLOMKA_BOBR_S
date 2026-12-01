@@ -32,8 +32,19 @@ class MarshrutApp extends ConsumerWidget {
       _ => ThemeMode.system,
     };
     // Язык интерфейса: переключаем словарь до построения экранов.
-    final language = ref.watch(languageProvider);
-    L.use(language);
+    L.use(ref.watch(languageProvider));
+    // При смене языка помечаем к перестройке все виджеты дерева: иначе
+    // неизменные (const) виджеты и сохранённые вкладки остались бы со
+    // старыми надписями. Открытые экраны и их состояние сохраняются.
+    ref.listen(languageProvider, (_, next) {
+      L.use(next);
+      void rebuild(Element element) {
+        element.markNeedsBuild();
+        element.visitChildren(rebuild);
+      }
+
+      (context as Element).visitChildren(rebuild);
+    });
     // MaterialApp.router — приложение Material, навигацией в котором
     // управляет переданный роутер.
     return MaterialApp.router(
@@ -52,10 +63,6 @@ class MarshrutApp extends ConsumerWidget {
       supportedLocales: const [Locale('ru'), Locale('en')],
       // Переводы стандартных виджетов Material (календарь, кнопки диалогов).
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // При смене языка пересоздаём экраны целиком, чтобы все надписи
-      // сразу перевелись (открытый экран остаётся тем же).
-      builder: (context, child) =>
-          KeyedSubtree(key: ValueKey(L.code), child: child ?? const SizedBox()),
     );
   }
 }

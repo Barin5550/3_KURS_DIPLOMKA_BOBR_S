@@ -126,6 +126,9 @@ void main() {
     await tester.tap(find.text('Home').last);
     await settle(tester);
     expect(find.text('Hi, Ира!'), findsOneWidget);
+    // Неизменные (const) виджеты главной тоже перевелись.
+    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('Как это работает'), findsNothing);
     // Выбор запомнен на устройстве.
     final prefs = await tester.runAsync(SharedPreferences.getInstance);
     expect(prefs!.getString('language'), 'en');
