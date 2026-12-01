@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -85,13 +86,29 @@ class TopicDetails extends ConsumerWidget {
         if (topic.resources.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text('Материалы', style: theme.textTheme.titleMedium),
-          // Строка списка для каждого материала: название и адрес ссылки.
+          // Строка списка для каждого материала: название и адрес ссылки;
+          // нажатие открывает ссылку, кнопка справа копирует её.
           for (final r in topic.resources)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.menu_book_outlined),
               title: Text(r.title),
-              subtitle: Text(r.url),
+              // Адрес выделен цветом акцента, чтобы было видно, что это ссылка.
+              subtitle: Text(
+                r.url,
+                style: TextStyle(color: theme.colorScheme.primary),
+              ),
+              // Нажатие на строку открывает ссылку в браузере.
+              onTap: () async {
+                // tryParse не падает на кривом адресе, а вернёт null.
+                final uri = Uri.tryParse(r.url);
+                final ok =
+                    uri != null &&
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                if (!ok && context.mounted) {
+                  showSnack(context, 'Не удалось открыть ссылку');
+                }
+              },
               // Кнопка справа копирует ссылку в буфер обмена.
               trailing: IconButton(
                 tooltip: 'Скопировать ссылку',
