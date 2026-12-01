@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../providers/onboarding_controller.dart';
@@ -50,13 +51,13 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
     // предлагаем вернуться на первый шаг.
     if (direction == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Диагностика')),
+        appBar: AppBar(title: Text(L.tr('Диагностика'))),
         body: ContentFrame(
           child: Center(
             // Кнопка-ссылка возвращает на экран выбора направления.
             child: TextButton(
               onPressed: () => context.go('/onboarding'),
-              child: const Text('Сначала выберите направление'),
+              child: Text(L.tr('Сначала выберите направление')),
             ),
           ),
         ),
@@ -73,7 +74,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
       // от которых они зависят) — считает OnboardingDraft.knownTopicIds.
       final known = draft.knownTopicIds;
       return Scaffold(
-        appBar: AppBar(title: const Text('Результат теста')),
+        appBar: AppBar(title: Text(L.tr('Результат теста'))),
         body: ContentFrame(
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -92,8 +93,10 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
               // Заголовок результата: сколько тем пользователь знает.
               Text(
                 known.isEmpty
-                    ? 'Начнём с самых основ'
-                    : 'Вы уже знаете ${Fmt.count(known.length, 'тему', 'темы', 'тем')}',
+                    ? L.tr('Начнём с самых основ')
+                    : L.tr('Вы уже знаете {count}', {
+                        'count': Fmt.count(known.length, 'тему', 'темы', 'тем'),
+                      }),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall,
               ),
@@ -102,8 +105,17 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
               // тем, которые из плана будут исключены.
               Text(
                 known.isEmpty
-                    ? 'Все ${Fmt.count(direction.topics.length, 'тема', 'темы', 'тем')} войдут в план.'
-                    : 'Эти темы и всё, что нужно знать до них, не попадут в план:',
+                    ? L.tr('Все {count} войдут в план.', {
+                        'count': Fmt.count(
+                          direction.topics.length,
+                          'тема',
+                          'темы',
+                          'тем',
+                        ),
+                      })
+                    : L.tr(
+                        'Эти темы и всё, что нужно знать до них, не попадут в план:',
+                      ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -125,7 +137,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
               FilledButton(
                 key: const Key('test_continue'),
                 onPressed: () => context.push('/onboarding/schedule'),
-                child: const Text('Далее: расписание'),
+                child: Text(L.tr('Далее: расписание')),
               ),
               // Кнопка «пройти заново»: возвращает к первому вопросу.
               // Уже данные ответы остаются в черновике и будут отмечены.
@@ -134,7 +146,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                   _finished = false;
                   _index = 0;
                 }),
-                child: const Text('Пройти тест заново'),
+                child: Text(L.tr('Пройти тест заново')),
               ),
             ],
           ),
@@ -152,7 +164,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
     final selected = draft.answers[topic.id];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Диагностика')),
+      appBar: AppBar(title: Text(L.tr('Диагностика'))),
       body: ContentFrame(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -168,7 +180,11 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
             const SizedBox(height: 12),
             // Подпись «Вопрос N из M» и название проверяемой темы.
             Text(
-              'Вопрос ${_index + 1} из ${questions.length} · тема «${topic.title}»',
+              L.tr('Вопрос {n} из {total} · тема «{topic}»', {
+                'n': _index + 1,
+                'total': questions.length,
+                'topic': topic.title,
+              }),
               style: theme.textTheme.labelLarge,
             ),
             const SizedBox(height: 12),
@@ -200,7 +216,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                   _OptionTile(
                     key: const Key('option_unknown'),
                     value: -1,
-                    label: 'Не знаю',
+                    label: L.tr('Не знаю'),
                     selected: selected == -1,
                   ),
                 ],
@@ -215,7 +231,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => setState(() => _index--),
-                      child: const Text('Назад'),
+                      child: Text(L.tr('Назад')),
                     ),
                   ),
                 // Промежуток между кнопками, только если есть «Назад».
@@ -237,7 +253,9 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                           }),
                     // Текст кнопки зависит от того, последний ли вопрос.
                     child: Text(
-                      _index == questions.length - 1 ? 'Завершить' : 'Далее',
+                      _index == questions.length - 1
+                          ? L.tr('Завершить')
+                          : L.tr('Далее'),
                     ),
                   ),
                 ),
@@ -252,7 +270,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                 ref.read(onboardingProvider.notifier).skipTest();
                 context.push('/onboarding/schedule');
               },
-              child: const Text('Я новичок — пропустить тест'),
+              child: Text(L.tr('Я новичок — пропустить тест')),
             ),
           ],
         ),

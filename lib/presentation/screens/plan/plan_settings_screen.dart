@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/schedule_settings.dart';
 import '../../providers/providers.dart';
@@ -44,16 +45,19 @@ class _PlanSettingsScreenState extends ConsumerState<PlanSettingsScreen> {
     // Активного плана нет — показываем пустое состояние.
     if (plan == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Настройки плана')),
-        body: const ContentFrame(
-          child: EmptyState(icon: Icons.tune, title: 'Нет активного плана'),
+        appBar: AppBar(title: Text(L.tr('Настройки плана'))),
+        body: ContentFrame(
+          child: EmptyState(
+            icon: Icons.tune,
+            title: L.tr('Нет активного плана'),
+          ),
         ),
       );
     }
     // Что показать в форме: изменённые настройки или текущие из плана.
     final settings = _settings ?? plan.settings;
     return Scaffold(
-      appBar: AppBar(title: const Text('Настройки плана')),
+      appBar: AppBar(title: Text(L.tr('Настройки плана'))),
       body: ContentFrame(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -62,9 +66,11 @@ class _PlanSettingsScreenState extends ConsumerState<PlanSettingsScreen> {
             Text(plan.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             // Пояснение, что произойдёт после сохранения.
-            const Text(
-              'После сохранения невыполненные занятия будут перестроены '
-              'начиная с сегодняшнего дня. Выполненные останутся на месте.',
+            Text(
+              L.tr(
+                'После сохранения невыполненные занятия будут перестроены '
+                'начиная с сегодняшнего дня. Выполненные останутся на месте.',
+              ),
             ),
             const SizedBox(height: 16),
             // Общая форма расписания без поля «Начало обучения»: план уже
@@ -101,21 +107,39 @@ class _PlanSettingsScreenState extends ConsumerState<PlanSettingsScreen> {
                         showSnack(
                           context,
                           result.deadlineMet
-                              ? 'Расписание обновлено'
-                                    '${result.finishDate == null ? '' : ', окончание ${Fmt.short(result.finishDate!)}'}'
-                              : 'Расписание обновлено, но план не укладывается в дедлайн'
-                                    '${result.requiredHoursPerWeek == null ? '' : ' (нужно ${Fmt.hours(result.requiredHoursPerWeek!)} ч/нед)'}',
+                              ? L.tr('Расписание обновлено') +
+                                    (result.finishDate == null
+                                        ? ''
+                                        : L.tr(', окончание {date}', {
+                                            'date': Fmt.short(
+                                              result.finishDate!,
+                                            ),
+                                          }))
+                              : L.tr(
+                                      'Расписание обновлено, но план не укладывается в дедлайн',
+                                    ) +
+                                    (result.requiredHoursPerWeek == null
+                                        ? ''
+                                        : L.tr(' (нужно {hours} ч/нед)', {
+                                            'hours': Fmt.hours(
+                                              result.requiredHoursPerWeek!,
+                                            ),
+                                          })),
                         );
                       } on Object catch (e) {
                         // Ошибка: снова включаем кнопку и показываем
                         // красное сообщение.
                         if (context.mounted) {
                           setState(() => _saving = false);
-                          showSnack(context, 'Ошибка: $e', error: true);
+                          showSnack(
+                            context,
+                            L.tr('Ошибка: {error}', {'error': e}),
+                            error: true,
+                          );
                         }
                       }
                     },
-              child: const Text('Сохранить и перестроить'),
+              child: Text(L.tr('Сохранить и перестроить')),
             ),
           ],
         ),

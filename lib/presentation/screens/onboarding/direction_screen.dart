@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../providers/onboarding_controller.dart';
 import '../../providers/providers.dart';
@@ -29,13 +30,13 @@ class DirectionScreen extends ConsumerWidget {
     return Scaffold(
       // Верхняя панель с заголовком экрана.
       appBar: AppBar(
-        title: const Text('Новый план'),
+        title: Text(L.tr('Новый план')),
         // Если вернуться назад некуда (экран открыт первым), показываем
         // крестик, который уводит на главную; иначе — обычную стрелку.
         leading: context.canPop()
             ? null
             : IconButton(
-                tooltip: 'Закрыть',
+                tooltip: L.tr('Закрыть'),
                 icon: const Icon(Icons.close),
                 onPressed: () => context.go('/home'),
               ),
@@ -61,13 +62,15 @@ class DirectionScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               // Заголовок-вопрос экрана.
               Text(
-                'Что вы хотите изучить?',
+                L.tr('Что вы хотите изучить?'),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 4),
               // Пояснение под заголовком.
               Text(
-                'Приложение построит маршрут по темам с учётом их зависимостей',
+                L.tr(
+                  'Приложение построит маршрут по темам с учётом их зависимостей',
+                ),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -135,8 +138,15 @@ class DirectionScreen extends ConsumerWidget {
                                   // окончанием («5 тем») и примерный
                                   // объём в часах (минуты / 60).
                                   Text(
-                                    '${Fmt.count(d.topics.length, 'тема', 'темы', 'тем')}'
-                                    ' · ≈ ${Fmt.hours(d.totalMinutes / 60)} ч',
+                                    L.tr('{topics} · ≈ {hours} ч', {
+                                      'topics': Fmt.count(
+                                        d.topics.length,
+                                        'тема',
+                                        'темы',
+                                        'тем',
+                                      ),
+                                      'hours': Fmt.hours(d.totalMinutes / 60),
+                                    }),
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelMedium,

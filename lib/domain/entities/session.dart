@@ -3,6 +3,8 @@
 // расчёте плана; PlanRepositoryImpl (data) сохраняет его в базу и
 // возвращает уже как StudySession. StudySession показывают главная,
 // план, экран занятия, статистика и виджет SessionTile (presentation).
+import '../../core/l10n/l10n.dart';
+
 /// Тип занятия: изучение новой темы или интервальное повторение.
 ///
 /// Интервальное повторение — возврат к пройденной теме через несколько
@@ -15,7 +17,7 @@ enum SessionKind {
   review;
 
   /// Подпись типа занятия для интерфейса.
-  String get label => this == study ? 'Изучение' : 'Повторение';
+  String get label => this == study ? L.tr('Изучение') : L.tr('Повторение');
 
   /// Находит тип по имени (`'study'` / `'review'`), сохранённому в базе;
   /// неизвестное имя считается изучением.
@@ -143,8 +145,12 @@ class StudySession {
   /// Заголовок для списка: «Повторение: Тема», «Тема (часть 2 из 3)»
   /// или просто название темы.
   String get displayTitle => kind == SessionKind.review
-      ? 'Повторение: $topicTitle'
+      ? L.tr('Повторение: {topic}', {'topic': topicTitle})
       : totalParts > 1
-      ? '$topicTitle (часть $part из $totalParts)'
+      ? L.tr('{topic} (часть {part} из {total})', {
+          'topic': topicTitle,
+          'part': part,
+          'total': totalParts,
+        })
       : topicTitle;
 }

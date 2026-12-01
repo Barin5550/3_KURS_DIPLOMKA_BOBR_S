@@ -5,6 +5,7 @@
 // (plan_screen.dart).
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/session.dart';
@@ -62,7 +63,7 @@ class SessionTile extends StatelessWidget {
       // Дата занятия — только если экран попросил её показать.
       if (showDate) Fmt.day(session.date),
       // Пометка о пропуске.
-      if (missed) 'пропущено',
+      if (missed) L.tr('пропущено'),
     ].join(' · ');
 
     // Card — карточка с тенью и скруглёнными углами из темы.

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/plan.dart';
@@ -72,13 +73,17 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
       if (mounted) {
         // Переход на главную и всплывающее сообщение об успехе.
         context.go('/home');
-        showSnack(context, 'План сохранён. Удачи в обучении!');
+        showSnack(context, L.tr('План сохранён. Удачи в обучении!'));
       }
     } on Object catch (e) {
       // Любая ошибка: выключаем индикатор и показываем красное сообщение.
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Не удалось сохранить план: $e', error: true);
+        showSnack(
+          context,
+          L.tr('Не удалось сохранить план: {error}', {'error': e}),
+          error: true,
+        );
       }
     }
   }
@@ -92,9 +97,9 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
     final direction = draft.direction;
     // Направление не выбрано — показываем простую заглушку.
     if (direction == null) {
-      return const Scaffold(
+      return Scaffold(
         body: ContentFrame(
-          child: Center(child: Text('Направление не выбрано')),
+          child: Center(child: Text(L.tr('Направление не выбрано'))),
         ),
       );
     }
@@ -102,7 +107,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
     final topicsAsync = ref.watch(directionTopicsProvider(direction.id));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ваш план готов')),
+      appBar: AppBar(title: Text(L.tr('Ваш план готов'))),
       body: ContentFrame(
         child: topicsAsync.when(
           // Темы ещё грузятся — индикатор загрузки.
@@ -211,22 +216,36 @@ class _PreviewBody extends StatelessWidget {
                       _Stat(
                         icon: Icons.list_alt,
                         text:
-                            '${Fmt.count(result.orderedTopics.length, 'тема', 'темы', 'тем')} в плане'
-                            '${result.excludedTopics.isEmpty ? '' : ', ${result.excludedTopics.length} исключено по тесту'}',
+                            L.tr('{topics} в плане', {
+                              'topics': Fmt.count(
+                                result.orderedTopics.length,
+                                'тема',
+                                'темы',
+                                'тем',
+                              ),
+                            }) +
+                            (result.excludedTopics.isEmpty
+                                ? ''
+                                : L.tr(', {n} исключено по тесту', {
+                                    'n': result.excludedTopics.length,
+                                  })),
                       ),
                       // Общее время: изучение новых тем + повторения.
                       _Stat(
                         icon: Icons.schedule,
-                        text:
-                            '${Fmt.minutes(result.studyMinutes)} изучения + '
-                            '${Fmt.minutes(result.reviewMinutes)} повторений',
+                        text: L.tr('{study} изучения + {review} повторений', {
+                          'study': Fmt.minutes(result.studyMinutes),
+                          'review': Fmt.minutes(result.reviewMinutes),
+                        }),
                       ),
                       // Дата окончания плана.
                       _Stat(
                         icon: Icons.flag,
                         text: finish == null
-                            ? 'Все темы уже изучены'
-                            : 'Окончание: ${Fmt.short(finish)}',
+                            ? L.tr('Все темы уже изучены')
+                            : L.tr('Окончание: {date}', {
+                                'date': Fmt.short(finish),
+                              }),
                       ),
                     ],
                   ),
@@ -245,14 +264,19 @@ class _PreviewBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Заголовок предупреждения со значком.
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.warning_amber, color: AppColors.warning),
-                            SizedBox(width: 8),
+                            const Icon(
+                              Icons.warning_amber,
+                              color: AppColors.warning,
+                            ),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'План не укладывается в дедлайн',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                L.tr('План не укладывается в дедлайн'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -262,8 +286,13 @@ class _PreviewBody extends StatelessWidget {
                         // успеть невозможно, предложение перенести дедлайн.
                         Text(
                           required == null
-                              ? 'Даже 84 часов в неделю не хватит. Перенесите дедлайн.'
-                              : 'Чтобы успеть, нужно ${Fmt.hours(required)} ч в неделю.',
+                              ? L.tr(
+                                  'Даже 84 часов в неделю не хватит. Перенесите дедлайн.',
+                                )
+                              : L.tr(
+                                  'Чтобы успеть, нужно {hours} ч в неделю.',
+                                  {'hours': Fmt.hours(required)},
+                                ),
                         ),
                         // Кнопка, которая сразу подставляет нужные часы
                         // в расписание (план пересчитается).
@@ -274,7 +303,9 @@ class _PreviewBody extends StatelessWidget {
                               key: const Key('apply_hours'),
                               onPressed: () => onApplyHours(required),
                               child: Text(
-                                'Установить ${Fmt.hours(required)} ч/нед',
+                                L.tr('Установить {hours} ч/нед', {
+                                  'hours': Fmt.hours(required),
+                                }),
                               ),
                             ),
                           ),
@@ -283,7 +314,7 @@ class _PreviewBody extends StatelessWidget {
                   ),
                 ),
               // Заголовок списка тем.
-              const SectionTitle('Порядок тем'),
+              SectionTitle(L.tr('Порядок тем')),
               // Темы в порядке изучения: номер в кружке, название,
               // категория и длительность.
               for (var i = 0; i < result.orderedTopics.length; i++)
@@ -315,7 +346,7 @@ class _PreviewBody extends StatelessWidget {
               // Кнопка возврата на шаг «Расписание» (закрывает этот экран).
               OutlinedButton(
                 onPressed: () => context.pop(),
-                child: const Text('Изменить расписание'),
+                child: Text(L.tr('Изменить расписание')),
               ),
             ],
           ),
@@ -343,7 +374,7 @@ class _PreviewBody extends StatelessWidget {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Начать обучение'),
+                  : Text(L.tr('Начать обучение')),
             ),
           ),
         ),

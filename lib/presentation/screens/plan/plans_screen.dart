@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
@@ -29,13 +30,13 @@ class PlansScreen extends ConsumerWidget {
     // изменениях в базе (создание, удаление, переименование).
     final plansAsync = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Мои планы')),
+      appBar: AppBar(title: Text(L.tr('Мои планы'))),
       // Плавающая кнопка справа внизу: создание нового плана через
       // онбординг.
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('new_plan'),
         icon: const Icon(Icons.add),
-        label: const Text('Новый план'),
+        label: Text(L.tr('Новый план')),
         onPressed: () => context.push('/onboarding'),
       ),
       body: ContentFrame(
@@ -47,10 +48,10 @@ class PlansScreen extends ConsumerWidget {
               ErrorView(error: e, onRetry: () => ref.invalidate(plansProvider)),
           // Планов нет — пустое состояние; есть — список карточек.
           data: (plans) => plans.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.folder_open,
-                  title: 'Планов пока нет',
-                  message: 'Нажмите «Новый план», чтобы создать первый.',
+                  title: L.tr('Планов пока нет'),
+                  message: L.tr('Нажмите «Новый план», чтобы создать первый.'),
                 )
               : ListView(
                   // Большой отступ снизу (96), чтобы последнюю карточку
@@ -121,8 +122,8 @@ class _PlanCard extends ConsumerWidget {
                   ),
                   // Чип «активный» только у активного плана.
                   if (plan.isActive)
-                    const Chip(
-                      label: Text('активный'),
+                    Chip(
+                      label: Text(L.tr('активный')),
                       visualDensity: VisualDensity.compact,
                     ),
                   // Меню «три точки» с действиями над планом; выбор
@@ -133,21 +134,21 @@ class _PlanCard extends ConsumerWidget {
                     itemBuilder: (_) => [
                       // «Сделать активным» — только для неактивного плана.
                       if (!plan.isActive)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: _PlanAction.activate,
-                          child: Text('Сделать активным'),
+                          child: Text(L.tr('Сделать активным')),
                         ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: _PlanAction.rename,
-                        child: Text('Переименовать'),
+                        child: Text(L.tr('Переименовать')),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: _PlanAction.replan,
-                        child: Text('Перестроить с сегодняшнего дня'),
+                        child: Text(L.tr('Перестроить с сегодняшнего дня')),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: _PlanAction.delete,
-                        child: Text('Удалить'),
+                        child: Text(L.tr('Удалить')),
                       ),
                     ],
                   ),
@@ -156,9 +157,17 @@ class _PlanCard extends ConsumerWidget {
               // Строка расписания: часы в неделю, учебные дни по порядку
               // («Пн, Ср, Пт») и дедлайн, если он задан.
               Text(
-                '${Fmt.hours(plan.settings.hoursPerWeek)} ч/нед · '
-                '${(plan.settings.studyDays.toList()..sort()).map((d) => weekdayShort[d - 1]).join(', ')}'
-                '${plan.settings.deadline == null ? '' : ' · до ${Fmt.short(plan.settings.deadline!)}'}',
+                L.tr('{hours} ч/нед · {days}', {
+                      'hours': Fmt.hours(plan.settings.hoursPerWeek),
+                      'days': (plan.settings.studyDays.toList()..sort())
+                          .map((d) => weekdayShort[d - 1])
+                          .join(', '),
+                    }) +
+                    (plan.settings.deadline == null
+                        ? ''
+                        : L.tr(' · до {date}', {
+                            'date': Fmt.short(plan.settings.deadline!),
+                          })),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
@@ -176,8 +185,17 @@ class _PlanCard extends ConsumerWidget {
               Text(
                 progress == null
                     ? ''
-                    : '${(progress.ratio * 100).round()}% · '
-                          '${progress.doneSessions} из ${progress.totalSessions} ${Fmt.plural(progress.totalSessions, 'занятия', 'занятий', 'занятий')}',
+                    : L.tr('{percent}% · {done} из {total} {word}', {
+                        'percent': (progress.ratio * 100).round(),
+                        'done': progress.doneSessions,
+                        'total': progress.totalSessions,
+                        'word': Fmt.plural(
+                          progress.totalSessions,
+                          'занятия',
+                          'занятий',
+                          'занятий',
+                        ),
+                      }),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -192,7 +210,12 @@ class _PlanCard extends ConsumerWidget {
     // Отмечаем план активным в базе (у пользователя один активный план).
     await ref.read(planRepositoryProvider).setActive(plan.userId, plan.id);
     // Сообщение показываем, только если экран ещё открыт.
-    if (context.mounted) showSnack(context, '«${plan.title}» теперь активный');
+    if (context.mounted) {
+      showSnack(
+        context,
+        L.tr('«{title}» теперь активный', {'title': plan.title}),
+      );
+    }
   }
 
   /// Выполняет пункт меню [action], выбранный в меню карточки.
@@ -222,8 +245,10 @@ class _PlanCard extends ConsumerWidget {
             showSnack(
               context,
               result.finishDate == null
-                  ? 'План перестроен'
-                  : 'План перестроен, окончание ${Fmt.short(result.finishDate!)}',
+                  ? L.tr('План перестроен')
+                  : L.tr('План перестроен, окончание {date}', {
+                      'date': Fmt.short(result.finishDate!),
+                    }),
             );
           }
         // «Удалить»: сначала просим подтверждение, потом удаляем план
@@ -231,18 +256,22 @@ class _PlanCard extends ConsumerWidget {
         case _PlanAction.delete:
           final ok = await confirm(
             context,
-            title: 'Удалить план?',
-            message:
-                '«${plan.title}» и все его занятия будут удалены без возможности восстановления.',
+            title: L.tr('Удалить план?'),
+            message: L.tr(
+              '«{title}» и все его занятия будут удалены без возможности восстановления.',
+              {'title': plan.title},
+            ),
           );
           if (ok) {
             await repo.deletePlan(plan.id);
-            if (context.mounted) showSnack(context, 'План удалён');
+            if (context.mounted) showSnack(context, L.tr('План удалён'));
           }
       }
     } on Object catch (e) {
       // Любая ошибка любого действия — красное сообщение с текстом ошибки.
-      if (context.mounted) showSnack(context, 'Ошибка: $e', error: true);
+      if (context.mounted) {
+        showSnack(context, L.tr('Ошибка: {error}', {'error': e}), error: true);
+      }
     }
   }
 
@@ -289,7 +318,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   /// Строит диалог: поле названия и кнопки «Отмена» / «Сохранить».
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Название плана'),
+    title: Text(L.tr('Название плана')),
     // Форма с одним полем ввода названия.
     content: Form(
       key: _formKey,
@@ -307,7 +336,7 @@ class _RenameDialogState extends State<_RenameDialog> {
       // «Отмена» закрывает диалог без результата (вернётся null).
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Отмена'),
+        child: Text(L.tr('Отмена')),
       ),
       // «Сохранить»: если поле прошло проверку, закрываем диалог
       // и возвращаем название без пробелов по краям.
@@ -318,7 +347,7 @@ class _RenameDialogState extends State<_RenameDialog> {
             Navigator.of(context).pop(_controller.text.trim());
           }
         },
-        child: const Text('Сохранить'),
+        child: Text(L.tr('Сохранить')),
       ),
     ],
   );
