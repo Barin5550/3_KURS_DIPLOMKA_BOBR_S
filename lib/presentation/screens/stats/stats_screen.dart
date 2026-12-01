@@ -8,6 +8,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/note.dart';
@@ -38,7 +39,7 @@ class StatsScreen extends ConsumerWidget {
 
     // Scaffold — каркас экрана: верхняя панель и основная область.
     return Scaffold(
-      appBar: AppBar(title: const Text('Статистика')),
+      appBar: AppBar(title: Text(L.tr('Статистика'))),
       // ContentFrame ограничивает ширину содержимого на широких экранах.
       body: ContentFrame(
         // when выбирает, что показать, в зависимости от состояния данных.
@@ -54,12 +55,13 @@ class StatsScreen extends ConsumerWidget {
           data: (completed) {
             // Нет ни занятий, ни помидоров — заглушка с подсказкой.
             if (completed.isEmpty && pomodoros.isEmpty) {
-              return const EmptyState(
-                key: Key('stats_empty'),
+              return EmptyState(
+                key: const Key('stats_empty'),
                 icon: Icons.insights,
-                title: 'Статистика появится после первых занятий',
-                message:
-                    'Отмечайте выполненные занятия на главной или в плане.',
+                title: L.tr('Статистика появится после первых занятий'),
+                message: L.tr(
+                  'Отмечайте выполненные занятия на главной или в плане.',
+                ),
               );
             }
             // Сумма минут всех завершённых занятий
@@ -84,7 +86,9 @@ class StatsScreen extends ConsumerWidget {
                       _Tile(
                         icon: Icons.schedule,
                         value: Fmt.hours(minutes / 60),
-                        label: '${Fmt.hoursWord(minutes / 60)} учёбы',
+                        label: L.tr('{hours} учёбы', {
+                          'hours': Fmt.hoursWord(minutes / 60),
+                        }),
                       ),
                       const SizedBox(width: 8),
                       // Плитка «занятия»: число завершённых занятий,
@@ -118,7 +122,7 @@ class StatsScreen extends ConsumerWidget {
                 ),
                 // Блок 2. Заголовок и карточка со столбчатой диаграммой
                 // часов за последние недели (высота 180).
-                const SectionTitle('Часы по неделям'),
+                SectionTitle(L.tr('Часы по неделям')),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 20, 16, 8),
@@ -131,7 +135,7 @@ class StatsScreen extends ConsumerWidget {
                 // Блок 3. Круговая диаграмма по категориям — только если
                 // есть хотя бы одно занятие (по помидорам её не строим).
                 if (completed.isNotEmpty) ...[
-                  const SectionTitle('По категориям'),
+                  SectionTitle(L.tr('По категориям')),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -141,7 +145,7 @@ class StatsScreen extends ConsumerWidget {
                 ],
                 // Блок 4. История: не больше 30 последних записей,
                 // каждая — отдельная карточка.
-                const SectionTitle('История'),
+                SectionTitle(L.tr('История')),
                 for (final h in history.take(30))
                   Card(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -346,7 +350,7 @@ class _WeeklyChart extends StatelessWidget {
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
             getTooltipItem: (group, _, rod, _) => BarTooltipItem(
-              '${Fmt.hours(rod.toY)} ч',
+              L.tr('{hours} ч', {'hours': Fmt.hours(rod.toY)}),
               const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
             ),
           ),

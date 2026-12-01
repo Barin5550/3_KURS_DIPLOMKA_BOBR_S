@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/topic.dart';
@@ -45,11 +46,15 @@ class TopicDetails extends ConsumerWidget {
         // Строка: заголовок «О теме» слева и звёздочка избранного справа.
         Row(
           children: [
-            Expanded(child: Text('О теме', style: theme.textTheme.titleMedium)),
+            Expanded(
+              child: Text(L.tr('О теме'), style: theme.textTheme.titleMedium),
+            ),
             // Кнопка-звёздочка: закрашенная оранжевая, если тема в избранном.
             IconButton(
               key: const Key('favorite_toggle'),
-              tooltip: isFavorite ? 'Убрать из избранного' : 'В избранное',
+              tooltip: isFavorite
+                  ? L.tr('Убрать из избранного')
+                  : L.tr('В избранное'),
               icon: Icon(
                 isFavorite ? Icons.star : Icons.star_border,
                 color: isFavorite ? AppColors.orange : null,
@@ -74,18 +79,20 @@ class TopicDetails extends ConsumerWidget {
         ),
         // Описание темы или заглушка, если описания нет.
         Text(
-          topic.description.isEmpty ? 'Описание не задано' : topic.description,
+          topic.description.isEmpty
+              ? L.tr('Описание не задано')
+              : topic.description,
         ),
         const SizedBox(height: 8),
         // Сколько времени займёт тема, например «1 ч 30 мин».
         Text(
-          'Оценка времени: ${Fmt.minutes(topic.minutes)}',
+          L.tr('Оценка времени: {time}', {'time': Fmt.minutes(topic.minutes)}),
           style: theme.textTheme.bodySmall,
         ),
         // Раздел «Материалы» — только если у темы есть ссылки.
         if (topic.resources.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Материалы', style: theme.textTheme.titleMedium),
+          Text(L.tr('Материалы'), style: theme.textTheme.titleMedium),
           // Строка списка для каждого материала: название и адрес ссылки;
           // нажатие открывает ссылку, кнопка справа копирует её.
           for (final r in topic.resources)
@@ -106,18 +113,20 @@ class TopicDetails extends ConsumerWidget {
                     uri != null &&
                     await launchUrl(uri, mode: LaunchMode.externalApplication);
                 if (!ok && context.mounted) {
-                  showSnack(context, 'Не удалось открыть ссылку');
+                  showSnack(context, L.tr('Не удалось открыть ссылку'));
                 }
               },
               // Кнопка справа копирует ссылку в буфер обмена.
               trailing: IconButton(
-                tooltip: 'Скопировать ссылку',
+                tooltip: L.tr('Скопировать ссылку'),
                 icon: const Icon(Icons.copy),
                 onPressed: () async {
                   // Кладём адрес в системный буфер обмена.
                   await Clipboard.setData(ClipboardData(text: r.url));
                   // Сообщаем об этом, если виджет ещё на экране.
-                  if (context.mounted) showSnack(context, 'Ссылка скопирована');
+                  if (context.mounted) {
+                    showSnack(context, L.tr('Ссылка скопирована'));
+                  }
                 },
               ),
             ),
@@ -128,7 +137,7 @@ class TopicDetails extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Заметки (${notes.length})',
+                L.tr('Заметки ({count})', {'count': notes.length}),
                 style: theme.textTheme.titleMedium,
               ),
             ),
@@ -138,7 +147,7 @@ class TopicDetails extends ConsumerWidget {
             TextButton.icon(
               key: const Key('add_topic_note'),
               icon: const Icon(Icons.add),
-              label: const Text('Добавить'),
+              label: Text(L.tr('Добавить')),
               onPressed: () => context.push(
                 Uri(
                   path: '/notes/edit',
@@ -154,7 +163,9 @@ class TopicDetails extends ConsumerWidget {
         // Заметок нет — подсказка, зачем их вести.
         if (notes.isEmpty)
           Text(
-            'Записывайте главное своими словами: так материал запоминается лучше.',
+            L.tr(
+              'Записывайте главное своими словами: так материал запоминается лучше.',
+            ),
             style: theme.textTheme.bodySmall,
           )
         // Иначе — карточка на каждую заметку: заголовок и две строки текста.
