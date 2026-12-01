@@ -197,7 +197,12 @@ class _SessionBody extends ConsumerWidget {
           onPressed: () => context.push(
             Uri(
               path: '/pomodoro',
-              queryParameters: {'topic': session.topicTitle},
+              queryParameters: {
+                'topic': session.topicTitle,
+                // Невыполненное занятие можно будет отметить после
+                // «помидора».
+                if (!session.isDone) 'session': '${session.id}',
+              },
             ).toString(),
           ),
         ),

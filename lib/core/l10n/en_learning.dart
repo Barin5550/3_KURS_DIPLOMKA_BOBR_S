@@ -105,4 +105,7 @@ const Map<String, String> enLearning = {
   'Техника Pomodoro: работайте без отвлечений до сигнала таймера, затем отдохните. После четырёх интервалов сделайте длинный перерыв.': 'Pomodoro technique: work without distractions until the timer rings, then rest. After four intervals, take a long break.',
   'Добавьте тему, которой нет в каталоге, кнопкой «Своя тема»':
       'Add a topic missing from the catalog with the "Custom topic" button',
+  'Помидор завершён. Занятие пройдено?':
+      'Pomodoro done. Is the session finished?',
+  'Отметить': 'Mark done',
 };

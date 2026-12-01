@@ -179,11 +179,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/plan/settings',
         builder: (_, _) => const PlanSettingsScreen(),
       ),
-      // Таймер Помодоро; параметр topic — название темы для подписи на экране.
+      // Таймер Помодоро; параметр topic — название темы для подписи на экране,
+      // session — занятие, которое после «помидора» можно отметить.
       GoRoute(
         path: '/pomodoro',
-        builder: (_, state) =>
-            PomodoroScreen(topicTitle: state.uri.queryParameters['topic']),
+        builder: (_, state) => PomodoroScreen(
+          topicTitle: state.uri.queryParameters['topic'],
+          sessionId: int.tryParse(state.uri.queryParameters['session'] ?? ''),
+        ),
       ),
       // Карточка одной темы по её строковому id.
       GoRoute(

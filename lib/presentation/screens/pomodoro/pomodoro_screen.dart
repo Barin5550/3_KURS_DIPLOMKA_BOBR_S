@@ -42,10 +42,15 @@ class PomodoroMode {
 class PomodoroScreen extends ConsumerStatefulWidget {
   /// Создаёт экран таймера. [topicTitle] — название темы, если таймер
   /// запущен из карточки занятия (из параметра адреса `topic`).
-  const PomodoroScreen({super.key, this.topicTitle});
+  /// [sessionId] — занятие, которое после «помидора» можно отметить
+  /// выполненным (параметр адреса `session`).
+  const PomodoroScreen({super.key, this.topicTitle, this.sessionId});
 
   /// Тема, по которой идёт работа; `null`, если таймер запущен без темы.
   final String? topicTitle;
+
+  /// Занятие, из которого открыт таймер; `null` — таймер сам по себе.
+  final int? sessionId;
 
   /// Доступные режимы: 25 минут фокуса / 5 отдыха и 50 / 10.
   static const modes = [PomodoroMode(25, 5), PomodoroMode(50, 10)];
@@ -163,6 +168,28 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                 topicTitle: widget.topicTitle,
               ),
         );
+      }
+      // Таймер открыт из занятия — предлагаем сразу отметить его
+      // выполненным (кнопка во всплывающем сообщении).
+      final sessionId = widget.sessionId;
+      if (sessionId != null && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 10),
+              content: Text(L.tr('Помидор завершён. Занятие пройдено?')),
+              action: SnackBarAction(
+                label: L.tr('Отметить'),
+                onPressed: () => runAction(
+                  context,
+                  () => ref
+                      .read(planRepositoryProvider)
+                      .setSessionDone(sessionId, done: true),
+                ),
+              ),
+            ),
+          );
       }
       // Уведомление: помидор завершён, пора отдохнуть.
       await reminders.showNow(

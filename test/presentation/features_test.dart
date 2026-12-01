@@ -279,6 +279,23 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('Pomodoro из занятия предлагает отметить его выполненным', (
+    tester,
+  ) async {
+    await start(tester);
+    final plans = PlanRepositoryImpl(db);
+    final first = (await tester.runAsync(() => plans.sessions(planId)))!.first;
+    go(tester, '/pomodoro?topic=Dart&session=${first.id}');
+    await settle(tester);
+    await tap(tester, find.text('Завершить фокус досрочно'));
+    expect(find.text('Помидор завершён. Занятие пройдено?'), findsOneWidget);
+    await tester.tap(find.text('Отметить'));
+    await settle(tester);
+    final after = (await tester.runAsync(() => plans.sessions(planId)))!;
+    expect(after.firstWhere((s) => s.id == first.id).isDone, isTrue);
+    await finish(tester);
+  });
+
   testWidgets('сервер выключился: действие показывает ошибку, после '
       'включения всё работает', (tester) async {
     // Связь с сервером, которую тест может «выключить».
