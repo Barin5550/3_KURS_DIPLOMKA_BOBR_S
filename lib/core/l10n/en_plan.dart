@@ -110,4 +110,6 @@ const Map<String, String> enPlan = {
   'Повторение: {topic}': 'Review: {topic}',
   '{topic} (часть {part} из {total})': '{topic} (part {part} of {total})',
   'Эта тема уже есть в плане': 'This topic is already in the plan',
+  'Разбор ответов': 'Answer review',
+  'Правильный ответ: {answer}': 'Correct answer: {answer}',
 };

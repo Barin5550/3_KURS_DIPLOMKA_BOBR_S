@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/entities/topic.dart';
 import '../../providers/onboarding_controller.dart';
 import '../../widgets/common.dart';
 import 'onboarding_steps.dart';
@@ -132,6 +133,20 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                   ),
                   title: Text(t.title),
                 ),
+              // Разбор ответов: где ответ неверный или «Не знаю» —
+              // показываем правильный вариант, чтобы тест чему-то учил.
+              if (!draft.skippedTest &&
+                  questions.any((t) => draft.answers.containsKey(t.id))) ...[
+                const SizedBox(height: 16),
+                SectionTitle(L.tr('Разбор ответов')),
+                for (final t in questions.where(
+                  (t) => draft.answers.containsKey(t.id),
+                ))
+                  _AnswerReview(
+                    question: t.question!,
+                    answer: draft.answers[t.id]!,
+                  ),
+              ],
               const SizedBox(height: 16),
               // Главная кнопка: переход к третьему шагу — расписанию.
               FilledButton(
@@ -326,6 +341,45 @@ class _OptionTile extends StatelessWidget {
         // Строка с радиокнопкой; выбор передаётся в ближайший RadioGroup.
         child: RadioListTile<int>(value: value, title: Text(label)),
       ),
+    );
+  }
+}
+
+/// Строка разбора одного вопроса теста: верно или нет, и правильный
+/// ответ, если пользователь ошибся или выбрал «Не знаю».
+class _AnswerReview extends StatelessWidget {
+  /// Создаёт строку для вопроса [question] с ответом [answer]
+  /// (номер варианта или -1 — «Не знаю»).
+  const _AnswerReview({required this.question, required this.answer});
+
+  /// Вопрос теста.
+  final DiagnosticQuestion question;
+
+  /// Выбранный вариант: номер или -1 («Не знаю»).
+  final int answer;
+
+  /// Строит строку разбора.
+  @override
+  Widget build(BuildContext context) {
+    final correct = answer == question.answerIndex;
+    // Правильный вариант (если индекс вдруг вне списка — без подсказки).
+    final right =
+        question.answerIndex >= 0 &&
+            question.answerIndex < question.options.length
+        ? question.options[question.answerIndex]
+        : null;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        correct ? Icons.check_circle : Icons.cancel,
+        color: correct
+            ? AppColors.success
+            : Theme.of(context).colorScheme.error,
+      ),
+      title: Text(question.text),
+      subtitle: correct || right == null
+          ? null
+          : Text(L.tr('Правильный ответ: {answer}', {'answer': right})),
     );
   }
 }
