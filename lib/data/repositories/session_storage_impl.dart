@@ -37,6 +37,9 @@ class SessionStorageImpl implements SessionStorage {
   /// Ключ, под которым хранится тема оформления.
   static const _themeKey = 'theme_mode';
 
+  /// Ключ, под которым хранится язык интерфейса.
+  static const _languageKey = 'language';
+
   /// Id пользователя, который вошёл с «Запомнить меня», или `null`.
   @override
   int? get currentUserId => _prefs.getInt(_userKey);
@@ -75,4 +78,13 @@ class SessionStorageImpl implements SessionStorage {
   /// Запоминает выбранную тему оформления.
   @override
   Future<void> saveThemeMode(String mode) => _prefs.setString(_themeKey, mode);
+
+  /// Язык интерфейса: 'ru' или 'en'. По умолчанию русский.
+  @override
+  String get language => _prefs.getString(_languageKey) ?? 'ru';
+
+  /// Запоминает выбранный язык интерфейса.
+  @override
+  Future<void> saveLanguage(String code) =>
+      _prefs.setString(_languageKey, code);
 }

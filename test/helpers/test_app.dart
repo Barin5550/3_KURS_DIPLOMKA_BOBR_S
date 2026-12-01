@@ -98,6 +98,7 @@ Future<List<Override>> testOverrides({
   http.Client? httpClient,
 }) async {
   await initializeDateFormatting('ru');
+  await initializeDateFormatting('en');
   final database = db ?? memoryDatabase();
   final server = testServer(database);
   final values = {...prefs};

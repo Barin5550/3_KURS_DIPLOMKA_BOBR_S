@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Ширина, начиная с которой вместо нижней панели показывается боковая
@@ -363,11 +364,11 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
     icon: Icons.error_outline,
-    title: 'Не удалось загрузить данные',
+    title: L.tr('Не удалось загрузить данные'),
     // Текст ошибки превращаем в строку.
     message: '$error',
     // Кнопка появится, только если передан обработчик повтора.
-    actionLabel: onRetry == null ? null : 'Повторить',
+    actionLabel: onRetry == null ? null : L.tr('Повторить'),
     onAction: onRetry,
   );
 }
@@ -485,7 +486,9 @@ Future<bool> runAction(
     return true;
   } on Object catch (e) {
     // Экран мог закрыться, пока шёл запрос, — тогда сообщение не нужно.
-    if (context.mounted) showSnack(context, 'Ошибка: $e', error: true);
+    if (context.mounted) {
+      showSnack(context, L.tr('Ошибка: {error}', {'error': e}), error: true);
+    }
     return false;
   }
 }
@@ -499,7 +502,7 @@ Future<bool> confirm(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Удалить',
+  String? confirmLabel,
   bool destructive = true,
 }) async {
   // Открываем диалог и ждём, какое значение он вернёт при закрытии.
@@ -512,7 +515,7 @@ Future<bool> confirm(
         // «Отмена» закрывает диалог и возвращает false.
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Отмена'),
+          child: Text(L.tr('Отмена')),
         ),
         // Кнопка подтверждения закрывает диалог и возвращает true.
         TextButton(
@@ -523,7 +526,7 @@ Future<bool> confirm(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 )
               : null,
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? L.tr('Удалить')),
         ),
       ],
     ),

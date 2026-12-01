@@ -16,4 +16,17 @@ void main() {
     await storage.saveThemeMode('light');
     expect(storage.themeMode, 'light');
   });
+
+  test('язык по умолчанию русский', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = SessionStorageImpl(await SharedPreferences.getInstance());
+    expect(storage.language, 'ru');
+  });
+
+  test('выбранный язык сохраняется', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = SessionStorageImpl(await SharedPreferences.getInstance());
+    await storage.saveLanguage('en');
+    expect(storage.language, 'en');
+  });
 }

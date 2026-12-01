@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../widgets/common.dart';
 
 /// Каркас с навигацией из пяти вкладок.
@@ -27,36 +28,36 @@ class MainShell extends StatelessWidget {
 
   /// Описание пяти вкладок: обычная иконка, иконка выбранной вкладки и
   /// подпись. Порядок совпадает с порядком веток в роутере.
-  static const destinations = [
+  static List<NavigationDestination> get destinations => [
     // Вкладка «Главная» — экран /home.
     NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Главная',
+      icon: const Icon(Icons.home_outlined),
+      selectedIcon: const Icon(Icons.home),
+      label: L.tr('Главная'),
     ),
     // Вкладка «План» — экран /plan.
     NavigationDestination(
-      icon: Icon(Icons.calendar_month_outlined),
-      selectedIcon: Icon(Icons.calendar_month),
-      label: 'План',
+      icon: const Icon(Icons.calendar_month_outlined),
+      selectedIcon: const Icon(Icons.calendar_month),
+      label: L.tr('План'),
     ),
     // Вкладка «Темы» — экран /topics.
     NavigationDestination(
-      icon: Icon(Icons.explore_outlined),
-      selectedIcon: Icon(Icons.explore),
-      label: 'Темы',
+      icon: const Icon(Icons.explore_outlined),
+      selectedIcon: const Icon(Icons.explore),
+      label: L.tr('Темы'),
     ),
     // Вкладка «Статистика» — экран /stats.
     NavigationDestination(
-      icon: Icon(Icons.insights_outlined),
-      selectedIcon: Icon(Icons.insights),
-      label: 'Статистика',
+      icon: const Icon(Icons.insights_outlined),
+      selectedIcon: const Icon(Icons.insights),
+      label: L.tr('Статистика'),
     ),
     // Вкладка «Профиль» — экран /profile.
     NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person),
-      label: 'Профиль',
+      icon: const Icon(Icons.person_outline),
+      selectedIcon: const Icon(Icons.person),
+      label: L.tr('Профиль'),
     ),
   ];
 

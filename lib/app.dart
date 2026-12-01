@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/l10n/l10n.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/providers/providers.dart';
@@ -30,6 +31,9 @@ class MarshrutApp extends ConsumerWidget {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+    // Язык интерфейса: переключаем словарь до построения экранов.
+    final language = ref.watch(languageProvider);
+    L.use(language);
     // MaterialApp.router — приложение Material, навигацией в котором
     // управляет переданный роутер.
     return MaterialApp.router(
@@ -43,11 +47,15 @@ class MarshrutApp extends ConsumerWidget {
       themeMode: themeMode,
       // Подключаем роутер: он решает, какой экран показать.
       routerConfig: router,
-      // Интерфейс всегда на русском; английский указан как запасной.
-      locale: const Locale('ru'),
+      // Язык интерфейса выбирается в профиле: русский или английский.
+      locale: Locale(L.code),
       supportedLocales: const [Locale('ru'), Locale('en')],
       // Переводы стандартных виджетов Material (календарь, кнопки диалогов).
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // При смене языка пересоздаём экраны целиком, чтобы все надписи
+      // сразу перевелись (открытый экран остаётся тем же).
+      builder: (context, child) =>
+          KeyedSubtree(key: ValueKey(L.code), child: child ?? const SizedBox()),
     );
   }
 }

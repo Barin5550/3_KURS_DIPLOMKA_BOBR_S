@@ -1,55 +1,53 @@
 // Файл formatters.dart — превращает даты, минуты и числа в текст для экрана.
 // Слой: core (вспомогательные утилиты, без зависимостей от других слоёв).
 // Используется почти всеми экранами presentation: план, темы, статистика,
-// профиль, Помодоро и др. Даты форматируются пакетом intl на русском.
+// профиль, Помодоро и др. Даты форматируются пакетом intl на выбранном
+// языке интерфейса (L.code).
 import 'package:intl/intl.dart';
+
+import '../l10n/l10n.dart';
 
 /// Форматирование дат, длительностей и склонение слов на русском языке.
 ///
 /// Все методы статические: объект класса создавать не нужно,
 /// вызов выглядит как `Fmt.day(date)`.
 abstract final class Fmt {
-  /// Шаблон «число и месяц словом», например «5 марта».
-  static final _day = DateFormat('d MMMM', 'ru');
+  /// Шаблон даты на текущем языке: [ru] для русского, [en] для английского.
+  static DateFormat _format(String ru, String en) =>
+      L.isEnglish ? DateFormat(en, 'en') : DateFormat(ru, 'ru');
 
-  /// Шаблон «день недели, число и месяц», например «среда, 5 марта».
-  static final _dayWeek = DateFormat('EEEE, d MMMM', 'ru');
-
-  /// Короткая дата цифрами, например «05.03.2026».
-  static final _short = DateFormat('dd.MM.yyyy', 'ru');
-
-  /// Время в 24-часовом формате, например «14:30».
-  static final _time = DateFormat('HH:mm', 'ru');
-
-  /// Число, сокращённый месяц и время.
-  static final _dateTime = DateFormat('d MMM, HH:mm', 'ru');
-
-  /// Дата вида «5 марта».
-  static String day(DateTime d) => _day.format(d);
+  /// Дата вида «5 марта» (по-английски «March 5»).
+  static String day(DateTime d) => _format('d MMMM', 'MMMM d').format(d);
 
   /// Дата с днём недели и заглавной буквой: «Среда, 5 марта».
-  static String dayWithWeekday(DateTime d) => _capitalize(_dayWeek.format(d));
+  static String dayWithWeekday(DateTime d) =>
+      _capitalize(_format('EEEE, d MMMM', 'EEEE, MMMM d').format(d));
 
-  /// Дата цифрами: «05.03.2026».
-  static String short(DateTime d) => _short.format(d);
+  /// Дата цифрами: «05.03.2026» (по-английски «03/05/2026»).
+  static String short(DateTime d) =>
+      _format('dd.MM.yyyy', 'MM/dd/yyyy').format(d);
 
   /// Только время: «14:30».
-  static String time(DateTime d) => _time.format(d);
+  static String time(DateTime d) => DateFormat('HH:mm').format(d);
 
   /// Дата с сокращённым месяцем и время.
-  static String dateTime(DateTime d) => _dateTime.format(d);
+  static String dateTime(DateTime d) =>
+      _format('d MMM, HH:mm', 'MMM d, HH:mm').format(d);
 
   /// 90 → «1 ч 30 мин», 45 → «45 мин», 120 → «2 ч».
   static String minutes(int minutes) {
     // Делим минуты на целые часы (~/ — деление без остатка) и остаток.
     final h = minutes ~/ 60;
     final m = minutes % 60;
+    // Подписи единиц на текущем языке.
+    final hUnit = L.isEnglish ? 'h' : 'ч';
+    final mUnit = L.isEnglish ? 'min' : 'мин';
     // Меньше часа — показываем только минуты.
-    if (h == 0) return '$m мин';
+    if (h == 0) return '$m $mUnit';
     // Ровное число часов — показываем только часы.
-    if (m == 0) return '$h ч';
+    if (m == 0) return '$h $hUnit';
     // Иначе и часы, и минуты.
-    return '$h ч $m мин';
+    return '$h $hUnit $m $mUnit';
   }
 
   /// 7.5 → «7,5», 8.0 → «8».
@@ -61,7 +59,7 @@ abstract final class Fmt {
         ? rounded.toInt().toString()
         : rounded.toString();
     // В русском языке дробная часть отделяется запятой, а не точкой.
-    return text.replaceAll('.', ',');
+    return L.isEnglish ? text : text.replaceAll('.', ',');
   }
 
   /// Слово «час» после числа часов: 1 час, 2,5 часа, 23,8 часа, 5 часов.
@@ -70,6 +68,8 @@ abstract final class Fmt {
   static String hoursWord(num hours) {
     // Округляем так же, как в [hours], чтобы слово совпадало с числом.
     final rounded = (hours * 10).round() / 10;
+    // По-английски: 1 hour, остальное — hours.
+    if (L.isEnglish) return rounded == 1 ? 'hour' : 'hours';
     // Дробное число — всегда «часа».
     if (rounded != rounded.roundToDouble()) return 'часа';
     // Целое — склоняем по общим правилам.
@@ -80,7 +80,11 @@ abstract final class Fmt {
   ///
   /// [one] — форма для 1, 21, 31…; [few] — для 2–4, 22–24…;
   /// [many] — для 0, 5–20, 25–30 и т. д.
+  ///
+  /// По-английски берутся переводы форм [one] (для 1) и [many] (для
+  /// остальных чисел) из словаря.
   static String plural(int n, String one, String few, String many) {
+    if (L.isEnglish) return L.tr(n == 1 ? one : many);
     // Последняя цифра и две последние цифры числа.
     final mod10 = n % 10;
     final mod100 = n % 100;
@@ -101,8 +105,11 @@ abstract final class Fmt {
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
-/// Короткие названия дней недели с понедельника по воскресенье.
+/// Короткие названия дней недели с понедельника по воскресенье на текущем
+/// языке.
 ///
 /// В Dart понедельник — 1, воскресенье — 7, поэтому название дня `d`
 /// берётся как `weekdayShort[d - 1]`.
-const weekdayShort = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+List<String> get weekdayShort => L.isEnglish
+    ? const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+    : const ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
