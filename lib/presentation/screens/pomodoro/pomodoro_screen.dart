@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/planner/dates.dart';
@@ -41,10 +42,15 @@ class PomodoroMode {
 class PomodoroScreen extends ConsumerStatefulWidget {
   /// Создаёт экран таймера. [topicTitle] — название темы, если таймер
   /// запущен из карточки занятия (из параметра адреса `topic`).
-  const PomodoroScreen({super.key, this.topicTitle});
+  /// [sessionId] — занятие, которое после «помидора» можно отметить
+  /// выполненным (параметр адреса `session`).
+  const PomodoroScreen({super.key, this.topicTitle, this.sessionId});
 
   /// Тема, по которой идёт работа; `null`, если таймер запущен без темы.
   final String? topicTitle;
+
+  /// Занятие, из которого открыт таймер; `null` — таймер сам по себе.
+  final int? sessionId;
 
   /// Доступные режимы: 25 минут фокуса / 5 отдыха и 50 / 10.
   static const modes = [PomodoroMode(25, 5), PomodoroMode(50, 10)];
@@ -163,16 +169,40 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               ),
         );
       }
+      // Таймер открыт из занятия — предлагаем сразу отметить его
+      // выполненным (кнопка во всплывающем сообщении).
+      final sessionId = widget.sessionId;
+      if (sessionId != null && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 10),
+              content: Text(L.tr('Помидор завершён. Занятие пройдено?')),
+              action: SnackBarAction(
+                label: L.tr('Отметить'),
+                onPressed: () => runAction(
+                  context,
+                  () => ref
+                      .read(planRepositoryProvider)
+                      .setSessionDone(sessionId, done: true),
+                ),
+              ),
+            ),
+          );
+      }
       // Уведомление: помидор завершён, пора отдохнуть.
       await reminders.showNow(
-        title: 'Помидор завершён 🍅',
-        body: 'Отличная работа! Сделайте перерыв ${_mode.rest} минут.',
+        title: L.tr('Помидор завершён 🍅'),
+        body: L.tr('Отличная работа! Сделайте перерыв {minutes} минут.', {
+          'minutes': _mode.rest,
+        }),
       );
     } else {
       // Закончился перерыв — уведомление о возврате к учёбе.
       await reminders.showNow(
-        title: 'Перерыв окончен',
-        body: 'Возвращаемся к учёбе?',
+        title: L.tr('Перерыв окончен'),
+        body: L.tr('Возвращаемся к учёбе?'),
       );
     }
   }
@@ -213,7 +243,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                 segments: [
                   // По одному сегменту на каждый режим из списка modes.
                   for (final m in PomodoroScreen.modes)
-                    ButtonSegment(value: m, label: Text('${m.label} мин')),
+                    ButtonSegment(
+                      value: m,
+                      label: Text(L.tr('{label} мин', {'label': m.label})),
+                    ),
                 ],
                 selected: {_mode},
                 // Пока таймер идёт, менять режим нельзя (null — неактивно).
@@ -230,7 +263,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             const SizedBox(height: 24),
             // Название текущей фазы цветом фазы: «Фокус» или «Перерыв».
             Text(
-              _isFocus ? 'Фокус' : 'Перерыв',
+              _isFocus ? L.tr('Фокус') : L.tr('Перерыв'),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge?.copyWith(color: color),
             ),
@@ -284,7 +317,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   child: FilledButton.icon(
                     key: const Key('pomodoro_start'),
                     icon: Icon(_running ? Icons.pause : Icons.play_arrow),
-                    label: Text(_running ? 'Пауза' : 'Старт'),
+                    label: Text(_running ? L.tr('Пауза') : L.tr('Старт')),
                     onPressed: _running ? _pause : _start,
                   ),
                 ),
@@ -293,7 +326,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.restart_alt),
-                    label: const Text('Сброс'),
+                    label: Text(L.tr('Сброс')),
                     onPressed: _reset,
                   ),
                 ),
@@ -305,15 +338,24 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             TextButton(
               onPressed: _complete,
               child: Text(
-                _isFocus ? 'Завершить фокус досрочно' : 'Пропустить перерыв',
+                _isFocus
+                    ? L.tr('Завершить фокус досрочно')
+                    : L.tr('Пропустить перерыв'),
               ),
             ),
             const SizedBox(height: 16),
             // Счётчик помидоров за сегодня («Сегодня: 3 помидора»).
             Text(
               todayCount == 0
-                  ? 'Сегодня помидоров пока нет'
-                  : 'Сегодня: ${Fmt.count(todayCount, 'помидор', 'помидора', 'помидоров')}',
+                  ? L.tr('Сегодня помидоров пока нет')
+                  : L.tr('Сегодня: {count}', {
+                      'count': Fmt.count(
+                        todayCount,
+                        'помидор',
+                        'помидора',
+                        'помидоров',
+                      ),
+                    }),
               textAlign: TextAlign.center,
             ),
             // Если сегодня были помидоры — ряд иконок, по одной
@@ -331,8 +373,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             const SizedBox(height: 8),
             // Короткая подсказка о том, как работает техника Pomodoro.
             Text(
-              'Техника Pomodoro: работайте без отвлечений до сигнала таймера, '
-              'затем отдохните. После четырёх интервалов сделайте длинный перерыв.',
+              L.tr(
+                'Техника Pomodoro: работайте без отвлечений до сигнала таймера, '
+                'затем отдохните. После четырёх интервалов сделайте длинный перерыв.',
+              ),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),

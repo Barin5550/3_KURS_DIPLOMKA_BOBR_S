@@ -4,6 +4,7 @@
 // Создаётся в planServiceProvider (presentation/providers/providers.dart),
 // вызывается с экранов предпросмотра, плана, главного, темы и настроек.
 
+import '../../core/l10n/l10n.dart';
 import '../entities/plan.dart';
 import '../entities/schedule_settings.dart';
 import '../entities/session.dart';
@@ -134,7 +135,7 @@ class PlanService {
     final current = await _plans.planTopics(plan.id);
     // Одну и ту же тему дважды добавить нельзя — показываем ошибку.
     if (current.any((t) => t.topicId == topic.id)) {
-      throw const AppException('Эта тема уже есть в плане');
+      throw AppException(L.tr('Эта тема уже есть в плане'));
     }
     // Заново упорядочиваем все темы плана вместе с новой, чтобы новая
     // тема встала после своих зависимостей.

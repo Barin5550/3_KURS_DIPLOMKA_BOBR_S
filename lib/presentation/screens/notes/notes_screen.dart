@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../providers/providers.dart';
 import '../../widgets/common.dart';
@@ -43,11 +44,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     // Репозиторий отдаёт их отсортированными: недавно изменённые сверху.
     final notesAsync = ref.watch(notesProvider(null));
     return Scaffold(
-      appBar: AppBar(title: const Text('Мои заметки')),
+      appBar: AppBar(title: Text(L.tr('Мои заметки'))),
       // Круглая плавающая кнопка «+»: открывает редактор новой заметки.
       floatingActionButton: FloatingActionButton(
         key: const Key('add_note'),
-        tooltip: 'Новая заметка',
+        tooltip: L.tr('Новая заметка'),
         onPressed: () => context.push('/notes/edit'),
         child: const Icon(Icons.add),
       ),
@@ -55,18 +56,22 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         // Загрузка — индикатор, ошибка — сообщение, данные — список.
         child: notesAsync.when(
           loading: () => const LoadingView(),
-          error: (e, _) => ErrorView(error: e),
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(notesProvider(null)),
+          ),
           data: (notes) {
             // Заметок ещё нет совсем — пустое состояние с кнопкой
             // «Создать заметку».
             if (notes.isEmpty) {
               return EmptyState(
                 icon: Icons.sticky_note_2_outlined,
-                title: 'Заметок пока нет',
-                message:
-                    'Создайте заметку здесь или на экране темы, чтобы она '
-                    'была привязана к теме.',
-                actionLabel: 'Создать заметку',
+                title: L.tr('Заметок пока нет'),
+                message: L.tr(
+                  'Создайте заметку здесь или на экране темы, чтобы она '
+                  'была привязана к теме.',
+                ),
+                actionLabel: L.tr('Создать заметку'),
                 onAction: () => context.push('/notes/edit'),
               );
             }
@@ -92,19 +97,19 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                 TextField(
                   controller: _search,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    hintText: 'Поиск по заметкам',
-                    prefixIcon: Icon(Icons.search),
+                  decoration: InputDecoration(
+                    hintText: L.tr('Поиск по заметкам'),
+                    prefixIcon: const Icon(Icons.search),
                   ),
                 ),
                 const SizedBox(height: 12),
                 // По запросу ничего не нашлось — «Ничего не найдено».
                 if (filtered.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 32),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
                     child: EmptyState(
                       icon: Icons.search_off,
-                      title: 'Ничего не найдено',
+                      title: L.tr('Ничего не найдено'),
                     ),
                   ),
                 // Карточка для каждой найденной заметки.
@@ -118,7 +123,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       // склеенные через перенос строки, не больше 3 строк.
                       subtitle: Text(
                         [
-                          if (n.topicTitle != null) 'Тема: ${n.topicTitle}',
+                          if (n.topicTitle != null)
+                            L.tr('Тема: {topic}', {'topic': n.topicTitle}),
                           n.body,
                         ].join('\n'),
                         maxLines: 3,

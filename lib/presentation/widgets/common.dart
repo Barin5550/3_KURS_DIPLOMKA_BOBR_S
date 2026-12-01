@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Ширина, начиная с которой вместо нижней панели показывается боковая
@@ -58,7 +59,10 @@ class ContentFrame extends StatelessWidget {
   );
 }
 
-/// Логотип приложения: оранжевая «М» на тёмно-синем фоне с линией маршрута.
+/// Логотип приложения: раскрытая книга на тёмно-синем фоне, по страницам
+/// которой идёт оранжевая линия маршрута.
+///
+/// Те же фигуры рисует скрипт иконок `tool/icons/generate_icons.py`.
 class AppLogo extends StatelessWidget {
   /// Создаёт логотип; [size] — длина стороны квадрата (по умолчанию 96).
   const AppLogo({super.key, this.size = 96});
@@ -66,7 +70,7 @@ class AppLogo extends StatelessWidget {
   /// Сторона квадратного логотипа в логических пикселях.
   final double size;
 
-  /// Рисует скруглённый тёмно-синий квадрат с тенью, а внутри — букву «М».
+  /// Рисует скруглённый тёмно-синий квадрат с тенью, а внутри — книгу.
   @override
   Widget build(BuildContext context) {
     // Квадратный контейнер-фон логотипа.
@@ -87,46 +91,59 @@ class AppLogo extends StatelessWidget {
           ),
         ],
       ),
-      // Саму букву «М» рисует _RoutePainter на холсте.
-      child: CustomPaint(painter: _RoutePainter()),
+      // Книгу и маршрут рисует _BookPainter на холсте.
+      child: CustomPaint(painter: _BookPainter()),
     );
   }
 }
 
-/// Художник (CustomPainter) для логотипа: рисует букву «М» как линию
-/// маршрута с белыми точками начала и конца.
-class _RoutePainter extends CustomPainter {
+/// Художник (CustomPainter) для логотипа: две белые страницы раскрытой
+/// книги и оранжевый маршрут от точки начала к точке финиша.
+class _BookPainter extends CustomPainter {
   /// Рисует логотип на холсте [canvas] размером [size].
   @override
   void paint(Canvas canvas, Size size) {
-    // Ширина и высота холста; все координаты считаются в долях от них,
-    // поэтому логотип выглядит одинаково при любом размере.
+    // Все координаты — в долях стороны, поэтому логотип выглядит
+    // одинаково при любом размере.
     final w = size.width;
     final h = size.height;
-    // Ломаная линия в форме буквы «М»: снизу вверх, вниз к середине,
-    // снова вверх и вниз.
-    final path = Path()
-      ..moveTo(w * .22, h * .74)
-      ..lineTo(w * .22, h * .30)
-      ..lineTo(w * .50, h * .58)
-      ..lineTo(w * .78, h * .30)
-      ..lineTo(w * .78, h * .74);
-    // Обводим линию толстой оранжевой кистью со скруглёнными концами
-    // и углами.
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppColors.orange
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * .1
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    // Белая заливка для точек.
-    final dot = Paint()..color = Colors.white;
-    // Две белые точки на концах «М» — начало и конец маршрута.
-    canvas.drawCircle(Offset(w * .22, h * .74), w * .065, dot);
-    canvas.drawCircle(Offset(w * .78, h * .74), w * .065, dot);
+    Offset at(double x, double y) => Offset(w * x, h * y);
+
+    // Страница книги: верхний край выгнут к корешку, нижний провисает.
+    // [dir] = 1 для левой страницы и -1 для правой (зеркально).
+    Path page(double dir) {
+      double x(double v) => .5 - dir * (.5 - v);
+      return Path()
+        ..moveTo(w * x(.15), h * .27)
+        ..quadraticBezierTo(w * x(.33), h * .20, w * x(.48), h * .31)
+        ..lineTo(w * x(.48), h * .77)
+        ..quadraticBezierTo(w * x(.33), h * .66, w * x(.15), h * .72)
+        ..close();
+    }
+
+    final white = Paint()..color = Colors.white;
+    canvas
+      ..drawPath(page(1), white)
+      ..drawPath(page(-1), white);
+
+    // Маршрут: плавная S-образная линия через обе страницы.
+    final route = Path()
+      ..moveTo(w * .26, h * .58)
+      ..cubicTo(w * .36, h * .38, w * .62, h * .70, w * .74, h * .42);
+    final orange = Paint()..color = AppColors.orange;
+    canvas
+      ..drawPath(
+        route,
+        Paint()
+          ..color = AppColors.orange
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * .055
+          ..strokeCap = StrokeCap.round,
+      )
+      // Точка начала и чуть более крупная точка финиша с белой серединой.
+      ..drawCircle(at(.26, .58), w * .045, orange)
+      ..drawCircle(at(.74, .42), w * .065, orange)
+      ..drawCircle(at(.74, .42), w * .026, white);
   }
 
   /// Логотип никогда не меняется, поэтому перерисовывать его не нужно.
@@ -347,11 +364,11 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
     icon: Icons.error_outline,
-    title: 'Не удалось загрузить данные',
+    title: L.tr('Не удалось загрузить данные'),
     // Текст ошибки превращаем в строку.
     message: '$error',
     // Кнопка появится, только если передан обработчик повтора.
-    actionLabel: onRetry == null ? null : 'Повторить',
+    actionLabel: onRetry == null ? null : L.tr('Повторить'),
     onAction: onRetry,
   );
 }
@@ -469,7 +486,9 @@ Future<bool> runAction(
     return true;
   } on Object catch (e) {
     // Экран мог закрыться, пока шёл запрос, — тогда сообщение не нужно.
-    if (context.mounted) showSnack(context, 'Ошибка: $e', error: true);
+    if (context.mounted) {
+      showSnack(context, L.tr('Ошибка: {error}', {'error': e}), error: true);
+    }
     return false;
   }
 }
@@ -483,7 +502,7 @@ Future<bool> confirm(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Удалить',
+  String? confirmLabel,
   bool destructive = true,
 }) async {
   // Открываем диалог и ждём, какое значение он вернёт при закрытии.
@@ -496,7 +515,7 @@ Future<bool> confirm(
         // «Отмена» закрывает диалог и возвращает false.
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Отмена'),
+          child: Text(L.tr('Отмена')),
         ),
         // Кнопка подтверждения закрывает диалог и возвращает true.
         TextButton(
@@ -507,7 +526,7 @@ Future<bool> confirm(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 )
               : null,
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? L.tr('Удалить')),
         ),
       ],
     ),

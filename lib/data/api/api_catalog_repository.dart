@@ -4,6 +4,7 @@
 // Формат направлений тот же, что в файлах assets/catalog, поэтому
 // разбирает их тот же код Direction.fromJson.
 
+import '../../core/l10n/l10n.dart';
 import '../../domain/entities/direction.dart';
 import '../../domain/repositories/repositories.dart';
 import 'api_client.dart';
@@ -30,7 +31,7 @@ class ApiCatalogRepository implements CatalogRepository {
     try {
       return _cache = data.cast<Json>().map(Direction.fromJson).toList();
     } on TypeError {
-      throw const AppException('Каталог тем на сервере повреждён');
+      throw AppException(L.tr('Каталог тем на сервере повреждён'));
     }
   }
 }

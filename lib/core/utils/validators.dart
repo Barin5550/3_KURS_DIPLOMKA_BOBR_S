@@ -2,6 +2,8 @@
 // Слой: core (общие утилиты). Используется экранами presentation:
 // вход, регистрация, профиль, смена пароля, заметки, планы и свои темы.
 // Каждый метод передаётся в параметр validator у TextFormField.
+import '../l10n/l10n.dart';
+
 /// Валидаторы полей форм. Возвращают текст ошибки или `null`, если всё верно.
 ///
 /// Сигнатура `String? Function(String?)` совпадает с параметром
@@ -22,13 +24,13 @@ abstract final class Validators {
     // Убираем пробелы по краям; если значения нет — берём пустую строку.
     final v = value?.trim() ?? '';
     // Пустое поле.
-    if (v.isEmpty) return 'Введите имя';
+    if (v.isEmpty) return L.tr('Введите имя');
     // Ограничения по длине.
-    if (v.length < 2) return 'Имя должно содержать не менее 2 символов';
-    if (v.length > 40) return 'Имя должно содержать не более 40 символов';
+    if (v.length < 2) return L.tr('Имя должно содержать не менее 2 символов');
+    if (v.length > 40) return L.tr('Имя должно содержать не более 40 символов');
     // Недопустимые символы (цифры, знаки и т. п.).
     if (!_nameRegExp.hasMatch(v)) {
-      return 'Имя может содержать только буквы, пробел и дефис';
+      return L.tr('Имя может содержать только буквы, пробел и дефис');
     }
     // Ошибок нет.
     return null;
@@ -39,10 +41,10 @@ abstract final class Validators {
     // Убираем пробелы по краям.
     final v = value?.trim() ?? '';
     // Пустое поле.
-    if (v.isEmpty) return 'Введите email';
+    if (v.isEmpty) return L.tr('Введите email');
     // Адрес не похож на email — подсказываем пример.
     if (!_emailRegExp.hasMatch(v)) {
-      return 'Введите корректный email, например name@mail.ru';
+      return L.tr('Введите корректный email, например name@mail.ru');
     }
     // Ошибок нет.
     return null;
@@ -54,13 +56,15 @@ abstract final class Validators {
     // Пароль не обрезаем: пробелы по краям тоже часть пароля.
     final v = value ?? '';
     // Пустое поле.
-    if (v.isEmpty) return 'Введите пароль';
+    if (v.isEmpty) return L.tr('Введите пароль');
     // Слишком короткий пароль.
-    if (v.length < 8) return 'Пароль должен содержать не менее 8 символов';
+    if (v.length < 8) {
+      return L.tr('Пароль должен содержать не менее 8 символов');
+    }
     // Нет ни одной буквы (латиница или кириллица) или ни одной цифры.
     if (!RegExp(r'[A-Za-zА-Яа-яЁё]').hasMatch(v) ||
         !RegExp(r'\d').hasMatch(v)) {
-      return 'Пароль должен содержать буквы и цифры';
+      return L.tr('Пароль должен содержать буквы и цифры');
     }
     // Ошибок нет.
     return null;
@@ -69,7 +73,7 @@ abstract final class Validators {
   /// Для входа достаточно непустого пароля: правила сложности проверяются
   /// при регистрации.
   static String? loginPassword(String? value) =>
-      (value == null || value.isEmpty) ? 'Введите пароль' : null;
+      (value == null || value.isEmpty) ? L.tr('Введите пароль') : null;
 
   /// Создаёт валидатор поля «Повторите пароль».
   ///
@@ -80,9 +84,9 @@ abstract final class Validators {
     String Function() original,
   ) => (value) {
     // Поле повтора пустое.
-    if (value == null || value.isEmpty) return 'Повторите пароль';
+    if (value == null || value.isEmpty) return L.tr('Повторите пароль');
     // Повтор не совпадает с паролем.
-    if (value != original()) return 'Пароли не совпадают';
+    if (value != original()) return L.tr('Пароли не совпадают');
     // Ошибок нет.
     return null;
   };
@@ -90,16 +94,20 @@ abstract final class Validators {
   /// Общая проверка «поле не пустое»; [field] — название поля для текста
   /// ошибки («Заполните текст заметки», «Заполните категорию» и т. п.).
   static String? requiredText(String? value, {String field = 'поле'}) =>
-      (value == null || value.trim().isEmpty) ? 'Заполните $field' : null;
+      (value == null || value.trim().isEmpty)
+      ? L.tr('Заполните {field}', {'field': L.tr(field)})
+      : null;
 
   /// Проверка названия (плана, темы, заметки): не пустое, до 80 символов.
   static String? title(String? value) {
     // Убираем пробелы по краям.
     final v = value?.trim() ?? '';
     // Пустое поле.
-    if (v.isEmpty) return 'Введите название';
+    if (v.isEmpty) return L.tr('Введите название');
     // Слишком длинное название.
-    if (v.length > 80) return 'Название должно быть не длиннее 80 символов';
+    if (v.length > 80) {
+      return L.tr('Название должно быть не длиннее 80 символов');
+    }
     // Ошибок нет.
     return null;
   }
@@ -109,12 +117,12 @@ abstract final class Validators {
     // Заменяем запятую на точку, чтобы Dart понял дробное число.
     final v = value?.trim().replaceAll(',', '.') ?? '';
     // Пустое поле.
-    if (v.isEmpty) return 'Укажите количество часов';
+    if (v.isEmpty) return L.tr('Укажите количество часов');
     // Пробуем превратить текст в число; null — если это не число.
     final parsed = double.tryParse(v);
-    if (parsed == null) return 'Введите число, например 2 или 1,5';
+    if (parsed == null) return L.tr('Введите число, например 2 или 1,5');
     // Число вне допустимого диапазона.
-    if (parsed < 0.5 || parsed > 100) return 'От 0,5 до 100 часов';
+    if (parsed < 0.5 || parsed > 100) return L.tr('От 0,5 до 100 часов');
     // Ошибок нет.
     return null;
   }

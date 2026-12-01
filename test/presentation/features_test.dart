@@ -222,6 +222,42 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('тест: после ответов показан разбор с правильными ответами', (
+    tester,
+  ) async {
+    await start(tester);
+    go(tester, '/onboarding');
+    await settle(tester);
+    await tap(tester, find.byKey(const Key('direction_flutter')));
+    // Экран теста лежит поверх выбора направления, поэтому листаем
+    // верхний (последний) список.
+    Future<void> tapOnTop(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(finder);
+      await settle(tester);
+    }
+
+    // На все вопросы отвечаем «Не знаю», пока не появится результат.
+    for (var i = 0; i < 40; i++) {
+      if (find.text('Результат теста').evaluate().isNotEmpty) break;
+      await tapOnTop(find.byKey(const Key('option_unknown')));
+      await tapOnTop(find.byKey(const Key('test_next')));
+    }
+    expect(find.text('Результат теста'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Разбор ответов'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Разбор ответов'), findsOneWidget);
+    expect(find.textContaining('Правильный ответ: '), findsWidgets);
+    await finish(tester);
+  });
+
   testWidgets('Pomodoro: старт, пауза и сброс', (tester) async {
     await start(tester);
     go(tester, '/pomodoro');
@@ -240,6 +276,23 @@ void main() {
     expect(find.text('Старт'), findsOneWidget);
     await tap(tester, find.text('Сброс'));
     expect(find.text('25:00'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('Pomodoro из занятия предлагает отметить его выполненным', (
+    tester,
+  ) async {
+    await start(tester);
+    final plans = PlanRepositoryImpl(db);
+    final first = (await tester.runAsync(() => plans.sessions(planId)))!.first;
+    go(tester, '/pomodoro?topic=Dart&session=${first.id}');
+    await settle(tester);
+    await tap(tester, find.text('Завершить фокус досрочно'));
+    expect(find.text('Помидор завершён. Занятие пройдено?'), findsOneWidget);
+    await tester.tap(find.text('Отметить'));
+    await settle(tester);
+    final after = (await tester.runAsync(() => plans.sessions(planId)))!;
+    expect(after.firstWhere((s) => s.id == first.id).isDone, isTrue);
     await finish(tester);
   });
 

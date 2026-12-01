@@ -121,6 +121,12 @@ abstract interface class SessionStorage {
 
   /// Запоминает выбранную тему оформления.
   Future<void> saveThemeMode(String mode);
+
+  /// Сохранённый язык интерфейса: 'ru' или 'en'.
+  String get language;
+
+  /// Запоминает выбранный язык интерфейса.
+  Future<void> saveLanguage(String code);
 }
 
 /// Хранилище планов, тем плана и занятий.

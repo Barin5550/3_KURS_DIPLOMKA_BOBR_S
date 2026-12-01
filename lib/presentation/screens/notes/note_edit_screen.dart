@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/validators.dart';
 import '../../providers/providers.dart';
 import '../../widgets/common.dart';
@@ -131,13 +132,17 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
       // Успех: закрываем редактор и показываем сообщение.
       if (mounted) {
         context.pop();
-        showSnack(context, 'Заметка сохранена');
+        showSnack(context, L.tr('Заметка сохранена'));
       }
     } on Object catch (e) {
       // Ошибка: снова включаем кнопку и показываем красное сообщение.
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Не удалось сохранить: $e', error: true);
+        showSnack(
+          context,
+          L.tr('Не удалось сохранить: {error}', {'error': e}),
+          error: true,
+        );
       }
     }
   }
@@ -147,8 +152,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
     // Диалог «Удалить заметку?»: ok = true, если пользователь согласился.
     final ok = await confirm(
       context,
-      title: 'Удалить заметку?',
-      message: 'Заметку нельзя будет восстановить.',
+      title: L.tr('Удалить заметку?'),
+      message: L.tr('Заметку нельзя будет восстановить.'),
     );
     // Отказался или экран уже закрыт — ничего не делаем.
     if (!ok || !mounted) return;
@@ -160,7 +165,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
     // Закрываем редактор и сообщаем об удалении.
     if (deleted && mounted) {
       context.pop();
-      showSnack(context, 'Заметка удалена');
+      showSnack(context, L.tr('Заметка удалена'));
     }
   }
 
@@ -171,13 +176,13 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
     return Scaffold(
       appBar: AppBar(
         // Заголовок зависит от режима: «Заметка» или «Новая заметка».
-        title: Text(_isEdit ? 'Заметка' : 'Новая заметка'),
+        title: Text(_isEdit ? L.tr('Заметка') : L.tr('Новая заметка')),
         actions: [
           // Корзина — только у существующей заметки.
           if (_isEdit)
             IconButton(
               key: const Key('delete_note'),
-              tooltip: 'Удалить',
+              tooltip: L.tr('Удалить'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
@@ -207,7 +212,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
                     TextFormField(
                       key: const Key('note_title'),
                       controller: _title,
-                      decoration: const InputDecoration(labelText: 'Заголовок'),
+                      decoration: InputDecoration(labelText: L.tr('Заголовок')),
                       validator: Validators.title,
                     ),
                     const SizedBox(height: 12),
@@ -218,19 +223,21 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
                       controller: _body,
                       minLines: 6,
                       maxLines: 16,
-                      decoration: const InputDecoration(
-                        labelText: 'Текст',
+                      decoration: InputDecoration(
+                        labelText: L.tr('Текст'),
                         alignLabelWithHint: true,
                       ),
-                      validator: (v) =>
-                          Validators.requiredText(v, field: 'текст заметки'),
+                      validator: (v) => Validators.requiredText(
+                        v,
+                        field: L.tr('текст заметки'),
+                      ),
                     ),
                     const SizedBox(height: 24),
                     // Кнопка «Сохранить»: неактивна, пока идёт сохранение.
                     FilledButton(
                       key: const Key('note_save'),
                       onPressed: _saving ? null : _save,
-                      child: const Text('Сохранить'),
+                      child: Text(L.tr('Сохранить')),
                     ),
                   ],
                 ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/session.dart';
@@ -59,20 +60,23 @@ class SessionScreen extends ConsumerWidget {
     // Подписываемся на занятие; экран обновится при его изменении.
     final sessionAsync = ref.watch(_sessionProvider(sessionId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Занятие')),
+      appBar: AppBar(title: Text(L.tr('Занятие'))),
       body: ContentFrame(
         child: sessionAsync.when(
           // Данные ещё грузятся — индикатор.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — сообщение.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(_sessionProvider(sessionId)),
+          ),
           data: (session) {
             // Занятия нет — объясняем возможную причину.
             if (session == null) {
-              return const EmptyState(
+              return EmptyState(
                 icon: Icons.event_busy,
-                title: 'Занятие не найдено',
-                message: 'Возможно, план был перестроен или удалён.',
+                title: L.tr('Занятие не найдено'),
+                message: L.tr('Возможно, план был перестроен или удалён.'),
               );
             }
             // Занятие есть — показываем его содержимое.
@@ -130,7 +134,7 @@ class _SessionBody extends ConsumerWidget {
         // номер части. Пропущенное занятие подсвечивается красным.
         Text(
           '${Fmt.dayWithWeekday(session.date)} · ${Fmt.minutes(session.minutes)}'
-          '${session.totalParts > 1 ? ' · часть ${session.part} из ${session.totalParts}' : ''}',
+          '${session.totalParts > 1 ? L.tr(' · часть {part} из {total}', {'part': session.part, 'total': session.totalParts}) : ''}',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: session.isMissed(today) ? theme.colorScheme.error : null,
           ),
@@ -138,14 +142,19 @@ class _SessionBody extends ConsumerWidget {
         // Для занятия-повторения — карточка с советом, как повторять.
         if (session.kind == SessionKind.review) ...[
           const SizedBox(height: 12),
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.lightbulb_outline, color: AppColors.orange),
-              title: Text('Как повторять'),
+              leading: const Icon(
+                Icons.lightbulb_outline,
+                color: AppColors.orange,
+              ),
+              title: Text(L.tr('Как повторять')),
               subtitle: Text(
-                'Вспомните главное без подсказок, затем сверьтесь с заметками '
-                'и материалами. Повторение через 1, 3 и 7 дней помогает '
-                'перевести знания в долговременную память.',
+                L.tr(
+                  'Вспомните главное без подсказок, затем сверьтесь с заметками '
+                  'и материалами. Повторение через 1, 3 и 7 дней помогает '
+                  'перевести знания в долговременную память.',
+                ),
               ),
             ),
           ),
@@ -160,7 +169,9 @@ class _SessionBody extends ConsumerWidget {
           key: const Key('session_toggle'),
           icon: Icon(session.isDone ? Icons.undo : Icons.check),
           label: Text(
-            session.isDone ? 'Отменить отметку' : 'Отметить выполненным',
+            session.isDone
+                ? L.tr('Отменить отметку')
+                : L.tr('Отметить выполненным'),
           ),
           onPressed: () async {
             // Переключаем отметку на сервере через PlanService; при ошибке
@@ -172,7 +183,7 @@ class _SessionBody extends ConsumerWidget {
             // Похвала, только если занятие было невыполненным (значит,
             // его только что отметили) и экран ещё открыт.
             if (ok && context.mounted && !session.isDone) {
-              showSnack(context, 'Отлично! Занятие выполнено');
+              showSnack(context, L.tr('Отлично! Занятие выполнено'));
             }
           },
         ),
@@ -182,11 +193,16 @@ class _SessionBody extends ConsumerWidget {
         // как параметр topic.
         OutlinedButton.icon(
           icon: const Icon(Icons.timer_outlined),
-          label: const Text('Pomodoro по этой теме'),
+          label: Text(L.tr('Pomodoro по этой теме')),
           onPressed: () => context.push(
             Uri(
               path: '/pomodoro',
-              queryParameters: {'topic': session.topicTitle},
+              queryParameters: {
+                'topic': session.topicTitle,
+                // Невыполненное занятие можно будет отметить после
+                // «помидора».
+                if (!session.isDone) 'session': '${session.id}',
+              },
             ).toString(),
           ),
         ),

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../domain/entities/topic.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
@@ -38,7 +39,10 @@ class TopicScreen extends ConsumerWidget {
       // Ошибка — экран с кнопкой «назад» и текстом ошибки.
       error: (e, _) => Scaffold(
         appBar: AppBar(),
-        body: ErrorView(error: e),
+        body: ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(topicByIdProvider(topicId)),
+        ),
       ),
       data: (topic) {
         // Тема не нашлась (например, её удалили) — пустое состояние
@@ -46,10 +50,10 @@ class TopicScreen extends ConsumerWidget {
         if (topic == null) {
           return Scaffold(
             appBar: AppBar(),
-            body: const ContentFrame(
+            body: ContentFrame(
               child: EmptyState(
                 icon: Icons.help_outline,
-                title: 'Тема не найдена',
+                title: L.tr('Тема не найдена'),
               ),
             ),
           );
@@ -58,7 +62,7 @@ class TopicScreen extends ConsumerWidget {
         return Scaffold(
           // Верхняя панель: «Моя тема» для своей темы, иначе «Тема».
           appBar: AppBar(
-            title: Text(topic.isCustom ? 'Моя тема' : 'Тема'),
+            title: Text(topic.isCustom ? L.tr('Моя тема') : L.tr('Тема')),
             actions: [
               // Кнопки изменения и удаления есть только у своей темы:
               // темы каталога менять нельзя.
@@ -68,7 +72,7 @@ class TopicScreen extends ConsumerWidget {
                 // загрузилась заново уже с изменениями.
                 IconButton(
                   key: const Key('edit_custom_topic'),
-                  tooltip: 'Изменить',
+                  tooltip: L.tr('Изменить'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () async {
                     await context.push('/topics/custom/${topic.id}');
@@ -78,7 +82,7 @@ class TopicScreen extends ConsumerWidget {
                 // Корзина: удаление темы с подтверждением (метод _delete).
                 IconButton(
                   key: const Key('delete_custom_topic'),
-                  tooltip: 'Удалить',
+                  tooltip: L.tr('Удалить'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _delete(context, ref, topic),
                 ),
@@ -117,10 +121,12 @@ class TopicScreen extends ConsumerWidget {
     // Диалог «Удалить тему?»: ok = true, если пользователь согласился.
     final ok = await confirm(
       context,
-      title: 'Удалить тему?',
-      message:
-          '«${topic.title}» будет удалена из списка тем. '
-          'Занятия, уже добавленные в план, сохранятся.',
+      title: L.tr('Удалить тему?'),
+      message: L.tr(
+        '«{title}» будет удалена из списка тем. '
+        'Занятия, уже добавленные в план, сохранятся.',
+        {'title': topic.title},
+      ),
     );
     // Отказался или экран уже закрыт — ничего не делаем.
     if (!ok || !context.mounted) return;
@@ -130,11 +136,13 @@ class TopicScreen extends ConsumerWidget {
       // Закрываем экран темы и показываем сообщение об успехе.
       if (context.mounted) {
         context.pop();
-        showSnack(context, 'Тема удалена');
+        showSnack(context, L.tr('Тема удалена'));
       }
     } on Object catch (e) {
       // Любая ошибка — красное сообщение с её текстом.
-      if (context.mounted) showSnack(context, 'Ошибка: $e', error: true);
+      if (context.mounted) {
+        showSnack(context, L.tr('Ошибка: {error}', {'error': e}), error: true);
+      }
     }
   }
 }
@@ -160,7 +168,7 @@ class _AddToPlanButton extends ConsumerWidget {
     return FilledButton.icon(
       key: const Key('add_topic_to_plan'),
       icon: const Icon(Icons.playlist_add),
-      label: const Text('Добавить в активный план'),
+      label: Text(L.tr('Добавить в активный план')),
       onPressed: () async {
         // Узнаём, к какому направлению относится своя тема.
         final direction = await ref
@@ -172,7 +180,7 @@ class _AddToPlanButton extends ConsumerWidget {
         if (direction != plan.directionId) {
           showSnack(
             context,
-            'Тема относится к другому направлению, чем активный план',
+            L.tr('Тема относится к другому направлению, чем активный план'),
             error: true,
           );
           return;
@@ -182,7 +190,7 @@ class _AddToPlanButton extends ConsumerWidget {
           // с учётом зависимостей и перестраивает расписание.
           await ref.read(planServiceProvider).addTopic(plan, topic);
           if (context.mounted) {
-            showSnack(context, 'Тема добавлена, план перестроен');
+            showSnack(context, L.tr('Тема добавлена, план перестроен'));
           }
         } on AppException catch (e) {
           // Понятная ошибка от сервиса, например «Эта тема уже есть в плане».

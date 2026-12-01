@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/schedule_settings.dart';
 import '../../providers/onboarding_controller.dart';
@@ -31,7 +32,7 @@ class ScheduleScreen extends ConsumerWidget {
     // Контроллер черновика — через него форма сохраняет изменения.
     final controller = ref.read(onboardingProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Расписание')),
+      appBar: AppBar(title: Text(L.tr('Расписание'))),
       body: ContentFrame(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -52,7 +53,7 @@ class ScheduleScreen extends ConsumerWidget {
               onPressed: settings.studyDays.isEmpty
                   ? null
                   : () => context.push('/onboarding/preview'),
-              child: const Text('Сформировать план'),
+              child: Text(L.tr('Сформировать план')),
             ),
           ],
         ),
@@ -103,14 +104,17 @@ class ScheduleForm extends ConsumerWidget {
       initialDate: initial.isBefore(first) ? first : initial,
       firstDate: first,
       lastDate: DateTime(today.year + 3),
-      locale: const Locale('ru'),
+      locale: Locale(L.code),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Блок «часы в неделю».
-        Text('Сколько часов в неделю?', style: theme.textTheme.titleMedium),
+        Text(
+          L.tr('Сколько часов в неделю?'),
+          style: theme.textTheme.titleMedium,
+        ),
         Row(
           children: [
             // Слайдер от 1 до 40 часов с шагом полчаса
@@ -124,7 +128,9 @@ class ScheduleForm extends ConsumerWidget {
                 max: 40,
                 divisions: 78,
                 // Подсказка над ползунком во время перетаскивания.
-                label: '${Fmt.hours(settings.hoursPerWeek)} ч',
+                label: L.tr('{hours} ч', {
+                  'hours': Fmt.hours(settings.hoursPerWeek),
+                }),
                 // Округляем до 0,5 часа и отдаём новые настройки наверх.
                 onChanged: (v) => onChanged(
                   settings.copyWith(hoursPerWeek: (v * 2).round() / 2),
@@ -135,7 +141,7 @@ class ScheduleForm extends ConsumerWidget {
             SizedBox(
               width: 64,
               child: Text(
-                '${Fmt.hours(settings.hoursPerWeek)} ч',
+                L.tr('{hours} ч', {'hours': Fmt.hours(settings.hoursPerWeek)}),
                 textAlign: TextAlign.end,
                 style: theme.textTheme.titleMedium,
               ),
@@ -146,12 +152,14 @@ class ScheduleForm extends ConsumerWidget {
         // (только если дни выбраны, иначе делить не на что).
         if (settings.studyDays.isNotEmpty)
           Text(
-            '≈ ${Fmt.minutes(settings.dailyLimitMinutes)} в учебный день',
+            L.tr('≈ {time} в учебный день', {
+              'time': Fmt.minutes(settings.dailyLimitMinutes),
+            }),
             style: theme.textTheme.bodySmall,
           ),
         const SizedBox(height: 20),
         // Блок «учебные дни».
-        Text('Учебные дни', style: theme.textTheme.titleMedium),
+        Text(L.tr('Учебные дни'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         // Wrap переносит чипы на следующую строку, если не хватает места.
         Wrap(
@@ -180,7 +188,7 @@ class ScheduleForm extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Выберите хотя бы один день',
+              L.tr('Выберите хотя бы один день'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -191,7 +199,7 @@ class ScheduleForm extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.play_circle_outline),
-            title: const Text('Начало обучения'),
+            title: Text(L.tr('Начало обучения')),
             subtitle: Text(Fmt.short(settings.startDate)),
             trailing: const Icon(Icons.edit_calendar),
             onTap: () async {
@@ -205,10 +213,12 @@ class ScheduleForm extends ConsumerWidget {
           key: const Key('deadline_switch'),
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.flag_outlined),
-          title: const Text('Есть дедлайн'),
+          title: Text(L.tr('Есть дедлайн')),
           // Под заголовком — текущая дата дедлайна или «Без срока».
           subtitle: Text(
-            deadline == null ? 'Без срока' : 'До ${Fmt.short(deadline)}',
+            deadline == null
+                ? L.tr('Без срока')
+                : L.tr('До {date}', {'date': Fmt.short(deadline)}),
           ),
           value: deadline != null,
           // Включили — ставим дедлайн по умолчанию (через 90 дней),
@@ -226,7 +236,7 @@ class ScheduleForm extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               icon: const Icon(Icons.edit_calendar),
-              label: const Text('Изменить дату дедлайна'),
+              label: Text(L.tr('Изменить дату дедлайна')),
               onPressed: () async {
                 final date = await pick(deadline, settings.startDate);
                 // Сохраняем новую дату, если она выбрана.

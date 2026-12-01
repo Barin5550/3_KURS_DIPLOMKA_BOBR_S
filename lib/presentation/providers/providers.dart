@@ -320,6 +320,28 @@ final themeModeProvider = NotifierProvider<ThemeModeController, String>(
   ThemeModeController.new,
 );
 
+// -------------------------------------------------------------------------
+// Язык интерфейса.
+// -------------------------------------------------------------------------
+
+/// Контроллер языка интерфейса: 'ru' или 'en'.
+class LanguageController extends Notifier<String> {
+  /// Начальное значение — язык, сохранённый в прошлый раз.
+  @override
+  String build() => ref.watch(sessionStorageProvider).language;
+
+  /// Меняет язык: интерфейс перерисуется сразу, выбор сохранится.
+  Future<void> set(String code) async {
+    state = code;
+    await ref.read(sessionStorageProvider).saveLanguage(code);
+  }
+}
+
+/// Провайдер языка интерфейса; его слушает MarshrutApp (lib/app.dart).
+final languageProvider = NotifierProvider<LanguageController, String>(
+  LanguageController.new,
+);
+
 /// Адрес сервера API, к которому подключено приложение.
 class ServerUrlController extends Notifier<String> {
   /// Начальное значение — адрес, сохранённый в прошлый раз.
@@ -345,6 +367,9 @@ class ServerUrlController extends Notifier<String> {
     // Сервер ответил: запоминаем адрес и переключаем на него клиент API.
     await ref.read(sessionStorageProvider).saveServerUrl(normalized);
     ref.read(apiClientProvider).baseUrl = normalized;
+    // Каталог мог не загрузиться со старого адреса, и эта ошибка осталась
+    // бы в провайдере: сбрасываем его, чтобы темы загрузились заново.
+    ref.invalidate(directionsProvider);
     state = normalized;
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
@@ -49,7 +50,7 @@ class ProfileScreen extends ConsumerWidget {
 
     // Scaffold — каркас экрана: верхняя панель и основная область.
     return Scaffold(
-      appBar: AppBar(title: const Text('Профиль')),
+      appBar: AppBar(title: Text(L.tr('Профиль'))),
       // ContentFrame ограничивает ширину содержимого на широких экранах.
       body: ContentFrame(
         // Прокручиваемый список всех блоков профиля с отступом 16.
@@ -82,7 +83,9 @@ class ProfileScreen extends ConsumerWidget {
                       Text(user.email, style: theme.textTheme.bodyMedium),
                       // Дата регистрации в формате дд.мм.гггг.
                       Text(
-                        'С нами с ${Fmt.short(user.createdAt)}',
+                        L.tr('С нами с {date}', {
+                          'date': Fmt.short(user.createdAt),
+                        }),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -130,7 +133,7 @@ class ProfileScreen extends ConsumerWidget {
                   ListTile(
                     key: const Key('edit_profile'),
                     leading: const Icon(Icons.edit_outlined),
-                    title: const Text('Редактировать профиль'),
+                    title: Text(L.tr('Редактировать профиль')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/profile/edit'),
                   ),
@@ -139,7 +142,7 @@ class ProfileScreen extends ConsumerWidget {
                   ListTile(
                     key: const Key('change_password'),
                     leading: const Icon(Icons.lock_outline),
-                    title: const Text('Сменить пароль'),
+                    title: Text(L.tr('Сменить пароль')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/profile/password'),
                   ),
@@ -147,7 +150,7 @@ class ProfileScreen extends ConsumerWidget {
                   // Переход к списку заметок пользователя.
                   ListTile(
                     leading: const Icon(Icons.sticky_note_2_outlined),
-                    title: const Text('Мои заметки'),
+                    title: Text(L.tr('Мои заметки')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/notes'),
                   ),
@@ -155,7 +158,7 @@ class ProfileScreen extends ConsumerWidget {
                   // Переход к списку всех планов пользователя.
                   ListTile(
                     leading: const Icon(Icons.folder_copy_outlined),
-                    title: const Text('Мои планы'),
+                    title: Text(L.tr('Мои планы')),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/plans'),
                   ),
@@ -165,14 +168,14 @@ class ProfileScreen extends ConsumerWidget {
                   ListTile(
                     key: const Key('profile_server'),
                     leading: const Icon(Icons.dns_outlined),
-                    title: const Text('Сервер API'),
+                    title: Text(L.tr('Сервер API')),
                     subtitle: Text(ref.watch(serverUrlProvider)),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            // Блок 4. Карточка настроек: тема оформления и напоминание.
+            // Блок 4. Карточка настроек: тема оформления, язык и напоминание.
             Card(
               child: Column(
                 children: [
@@ -184,11 +187,11 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Строка-подпись: иконка палитры и «Тема оформления».
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.palette_outlined),
-                            SizedBox(width: 16),
-                            Expanded(child: Text('Тема оформления')),
+                            const Icon(Icons.palette_outlined),
+                            const SizedBox(width: 16),
+                            Expanded(child: Text(L.tr('Тема оформления'))),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -200,19 +203,19 @@ class ProfileScreen extends ConsumerWidget {
                           style: SegmentedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: 'light',
-                              label: _SegmentLabel('Светлая'),
+                              label: _SegmentLabel(L.tr('Светлая')),
                             ),
                             ButtonSegment(
                               value: 'system',
-                              label: _SegmentLabel('Авто'),
-                              tooltip: 'Как в системе',
+                              label: _SegmentLabel(L.tr('Авто')),
+                              tooltip: L.tr('Как в системе'),
                             ),
                             ButtonSegment(
                               value: 'dark',
-                              label: _SegmentLabel('Тёмная'),
+                              label: _SegmentLabel(L.tr('Тёмная')),
                             ),
                           ],
                           selected: {themeMode},
@@ -225,6 +228,43 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                   const Divider(height: 1),
+                  // Язык интерфейса: русский или английский. Название
+                  // каждого языка написано на нём самом, чтобы его можно
+                  // было найти, даже если текущий язык непонятен.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.translate),
+                            SizedBox(width: 16),
+                            Expanded(child: Text('Язык / Language')),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedButton<String>(
+                          key: const Key('language_switch'),
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: L.ru,
+                              label: _SegmentLabel('Русский'),
+                            ),
+                            ButtonSegment(
+                              value: L.en,
+                              label: _SegmentLabel('English'),
+                            ),
+                          ],
+                          selected: {ref.watch(languageProvider)},
+                          onSelectionChanged: (s) =>
+                              ref.read(languageProvider.notifier).set(s.first),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
                   // Переключатель «Ежедневное напоминание».
                   // Подпись: если платформа не поддерживает напоминания —
                   // сообщение об этом; иначе время напоминания
@@ -232,13 +272,18 @@ class ProfileScreen extends ConsumerWidget {
                   SwitchListTile(
                     key: const Key('reminder_switch'),
                     secondary: const Icon(Icons.notifications_outlined),
-                    title: const Text('Ежедневное напоминание'),
+                    title: Text(L.tr('Ежедневное напоминание')),
                     subtitle: Text(
                       !remindersSupported
-                          ? 'Доступно в версии для Android и iOS'
+                          ? L.tr('Доступно в версии для Android и iOS')
                           : user.reminderEnabled
-                          ? 'Каждый день в ${_time(user.reminderHour, user.reminderMinute)}'
-                          : 'Выключено',
+                          ? L.tr('Каждый день в {time}', {
+                              'time': _time(
+                                user.reminderHour,
+                                user.reminderMinute,
+                              ),
+                            })
+                          : L.tr('Выключено'),
                     ),
                     // Переключатель включён, только если напоминания
                     // поддерживаются и пользователь их включил.
@@ -263,7 +308,7 @@ class ProfileScreen extends ConsumerWidget {
                       // Пустое место вместо иконки — для выравнивания
                       // с переключателем выше.
                       leading: const SizedBox(width: 24),
-                      title: const Text('Время напоминания'),
+                      title: Text(L.tr('Время напоминания')),
                       // Текущее время напоминания справа, например 09:00.
                       trailing: Text(
                         _time(user.reminderHour, user.reminderMinute),
@@ -305,14 +350,14 @@ class ProfileScreen extends ConsumerWidget {
                 side: BorderSide(color: theme.colorScheme.error),
               ),
               icon: const Icon(Icons.logout),
-              label: const Text('Выйти'),
+              label: Text(L.tr('Выйти')),
               onPressed: () async {
                 // Сначала спрашиваем подтверждение в диалоге.
                 final ok = await confirm(
                   context,
-                  title: 'Выйти из аккаунта?',
-                  message: 'Чтобы снова открыть план, нужно будет войти.',
-                  confirmLabel: 'Выйти',
+                  title: L.tr('Выйти из аккаунта?'),
+                  message: L.tr('Чтобы снова открыть план, нужно будет войти.'),
+                  confirmLabel: L.tr('Выйти'),
                 );
                 // Если пользователь согласился — выходим из аккаунта.
                 // Роутер сам переведёт на экран входа.
@@ -329,7 +374,7 @@ class ProfileScreen extends ConsumerWidget {
                 foregroundColor: theme.colorScheme.error,
               ),
               icon: const Icon(Icons.delete_forever_outlined),
-              label: const Text('Удалить аккаунт'),
+              label: Text(L.tr('Удалить аккаунт')),
               onPressed: () async {
                 // Мессенджер общий для приложения: сообщение будет видно и
                 // после перехода на экран входа.
@@ -338,7 +383,7 @@ class ProfileScreen extends ConsumerWidget {
                 // если аккаунт удалён — показываем сообщение.
                 if (await showDeleteAccountDialog(context)) {
                   messenger.showSnackBar(
-                    const SnackBar(content: Text('Аккаунт и данные удалены')),
+                    SnackBar(content: Text(L.tr('Аккаунт и данные удалены'))),
                   );
                 }
               },
@@ -347,7 +392,7 @@ class ProfileScreen extends ConsumerWidget {
             // Подпись внизу: название и версия приложения.
             Center(
               child: Text(
-                'Маршрут 1.0 · курсовой проект ПМ07',
+                L.tr('Маршрут 1.0 · курсовой проект ПМ07'),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -382,7 +427,9 @@ class ProfileScreen extends ConsumerWidget {
           .setReminder(enabled: enabled, hour: hour, minute: minute);
     } on AppException catch (e) {
       // Сервер не сохранил настройку (например, нет связи).
-      if (context.mounted) showSnack(context, 'Ошибка: $e', error: true);
+      if (context.mounted) {
+        showSnack(context, L.tr('Ошибка: {error}', {'error': e}), error: true);
+      }
       return;
     }
     // Если экран уже закрыт, сообщение показывать некуда.
@@ -391,12 +438,17 @@ class ProfileScreen extends ConsumerWidget {
       // Разрешения на уведомления нет — красное сообщение-подсказка.
       showSnack(
         context,
-        'Разрешите уведомления в настройках устройства',
+        L.tr('Разрешите уведомления в настройках устройства'),
         error: true,
       );
     } else if (enabled) {
       // Напоминание включено — сообщаем, на какое время.
-      showSnack(context, 'Напоминание установлено на ${_time(hour, minute)}');
+      showSnack(
+        context,
+        L.tr('Напоминание установлено на {time}', {
+          'time': _time(hour, minute),
+        }),
+      );
     }
   }
 }

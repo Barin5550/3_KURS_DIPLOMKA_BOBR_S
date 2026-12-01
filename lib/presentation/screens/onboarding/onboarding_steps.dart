@@ -4,6 +4,7 @@
 // Используется экранами DirectionScreen, DiagnosticScreen и ScheduleScreen.
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// Индикатор шагов онбординга: направление → тест → расписание.
@@ -18,7 +19,11 @@ class OnboardingSteps extends StatelessWidget {
   final int current;
 
   /// Подписи под полосками, по одной на каждый шаг.
-  static const labels = ['Направление', 'Тест', 'Расписание'];
+  static List<String> get labels => [
+    L.tr('Направление'),
+    L.tr('Тест'),
+    L.tr('Расписание'),
+  ];
 
   /// Строит ряд из трёх полосок с подписями.
   @override

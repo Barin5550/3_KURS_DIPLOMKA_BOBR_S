@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
 
@@ -58,7 +59,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
   Future<void> _delete() async {
     // Пустой пароль не отправляем — сразу показываем подсказку.
     if (_password.text.isEmpty) {
-      setState(() => _error = 'Введите пароль');
+      setState(() => _error = L.tr('Введите пароль'));
       return;
     }
     // Сбрасываем старую ошибку и включаем режим удаления.
@@ -95,7 +96,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
     return AlertDialog(
       // Иконка предупреждения красного цвета над заголовком.
       icon: Icon(Icons.warning_amber_rounded, color: error),
-      title: const Text('Удалить аккаунт?'),
+      title: Text(L.tr('Удалить аккаунт?')),
       // На широком экране без ограничения диалог растягивается
       // и текст вытягивается в одну длинную строку.
       content: ConstrainedBox(
@@ -106,9 +107,11 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Текст-предупреждение о том, какие данные пропадут.
-            const Text(
-              'Будут удалены все планы, занятия, заметки, свои темы и '
-              'статистика. Отменить удаление нельзя.',
+            Text(
+              L.tr(
+                'Будут удалены все планы, занятия, заметки, свои темы и '
+                'статистика. Отменить удаление нельзя.',
+              ),
             ),
             const SizedBox(height: 16),
             // Поле пароля: символы скрыты, курсор ставится сразу,
@@ -121,7 +124,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
               autofocus: true,
               enabled: !_deleting,
               decoration: InputDecoration(
-                labelText: 'Пароль',
+                labelText: L.tr('Пароль'),
                 prefixIcon: const Icon(Icons.lock_outline),
                 errorText: _error,
               ),
@@ -136,7 +139,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
         // Во время удаления неактивна.
         TextButton(
           onPressed: _deleting ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Отмена'),
+          child: Text(L.tr('Отмена')),
         ),
         // «Удалить»: красная кнопка, запускает _delete. Пока идёт
         // удаление, вместо текста показывает маленький индикатор загрузки.
@@ -149,7 +152,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Удалить'),
+              : Text(L.tr('Удалить')),
         ),
       ],
     );

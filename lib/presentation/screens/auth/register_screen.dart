@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
@@ -99,7 +100,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) setState(() => _emailError = e.message);
     } on Object catch (e) {
       // Непредвиденная ошибка — красное всплывающее сообщение.
-      if (mounted) showSnack(context, 'Ошибка регистрации: $e', error: true);
+      if (mounted) {
+        showSnack(
+          context,
+          L.tr('Ошибка регистрации: {error}', {'error': e}),
+          error: true,
+        );
+      }
     } finally {
       // В любом случае выключаем индикатор загрузки.
       if (mounted) setState(() => _loading = false);
@@ -114,10 +121,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       // Верхняя панель с заголовком и кнопкой «Назад».
       appBar: AppBar(
-        title: const Text('Регистрация'),
+        title: Text(L.tr('Регистрация')),
         // Стрелка «Назад» всегда ведёт на экран входа.
         leading: IconButton(
-          tooltip: 'Назад',
+          tooltip: L.tr('Назад'),
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/login'),
         ),
@@ -145,7 +152,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     children: [
                       // Пояснение над формой.
                       Text(
-                        'Создайте аккаунт, чтобы получить персональный план',
+                        L.tr(
+                          'Создайте аккаунт, чтобы получить персональный план',
+                        ),
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 20),
@@ -157,9 +166,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         textCapitalization: TextCapitalization.words,
                         // Кнопка «Далее» на клавиатуре — к следующему полю.
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Имя',
-                          prefixIcon: Icon(Icons.person_outline),
+                        decoration: InputDecoration(
+                          labelText: L.tr('Имя'),
+                          prefixIcon: const Icon(Icons.person_outline),
                         ),
                         // Проверка имени (core/utils/validators.dart).
                         validator: Validators.name,
@@ -197,16 +206,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         obscureText: _obscure,
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: 'Пароль',
+                          labelText: L.tr('Пароль'),
                           // Серая подсказка под полем.
-                          helperText: 'Не менее 8 символов, буквы и цифры',
+                          helperText: L.tr(
+                            'Не менее 8 символов, буквы и цифры',
+                          ),
                           prefixIcon: const Icon(Icons.lock_outline),
                           // Кнопка-«глаз»: показать или скрыть пароль
                           // (действует на оба поля пароля).
                           suffixIcon: IconButton(
                             tooltip: _obscure
-                                ? 'Показать пароль'
-                                : 'Скрыть пароль',
+                                ? L.tr('Показать пароль')
+                                : L.tr('Скрыть пароль'),
                             icon: Icon(
                               _obscure
                                   ? Icons.visibility
@@ -228,9 +239,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         // «Готово» на клавиатуре сразу отправляет форму.
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(
-                          labelText: 'Повторите пароль',
-                          prefixIcon: Icon(Icons.lock_reset),
+                        decoration: InputDecoration(
+                          labelText: L.tr('Повторите пароль'),
+                          prefixIcon: const Icon(Icons.lock_reset),
                         ),
                         // Сравнивает с текущим текстом поля «Пароль»;
                         // функция передаётся, чтобы брать свежее значение.
@@ -253,13 +264,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Создать аккаунт'),
+                            : Text(L.tr('Создать аккаунт')),
                       ),
                       const SizedBox(height: 12),
                       // Ссылка обратно на экран входа.
                       TextButton(
                         onPressed: () => context.go('/login'),
-                        child: const Text('Уже есть аккаунт? Войти'),
+                        child: Text(L.tr('Уже есть аккаунт? Войти')),
                       ),
                     ],
                   ),

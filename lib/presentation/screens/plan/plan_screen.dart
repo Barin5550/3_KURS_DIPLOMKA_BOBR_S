@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/plan.dart';
 import '../../../domain/entities/session.dart';
@@ -21,28 +22,32 @@ import '../../widgets/session_tile.dart';
 /// подходит ли под фильтр конкретное занятие ([matches]).
 enum SessionFilter {
   /// Все занятия плана.
-  all('Все'),
+  all,
 
   /// Только занятия на сегодня.
-  today('Сегодня'),
+  today,
 
   /// Невыполненные занятия с сегодняшнего дня и позже.
-  upcoming('Предстоящие'),
+  upcoming,
 
   /// Пропущенные: дата прошла, а отметки нет.
-  missed('Пропущенные'),
+  missed,
 
   /// Уже выполненные занятия.
-  done('Выполненные'),
+  done,
 
   /// Только занятия-повторения.
-  reviews('Повторения');
+  reviews;
 
-  /// Связывает значение фильтра с его подписью.
-  const SessionFilter(this.label);
-
-  /// Подпись фильтра на чипе.
-  final String label;
+  /// Подпись фильтра на чипе на текущем языке.
+  String get label => switch (this) {
+    all => L.tr('Все'),
+    SessionFilter.today => L.tr('Сегодня'),
+    upcoming => L.tr('Предстоящие'),
+    missed => L.tr('Пропущенные'),
+    done => L.tr('Выполненные'),
+    reviews => L.tr('Повторения'),
+  };
 
   /// Подходит ли занятие [s] под этот фильтр, если сегодня — [today].
   bool matches(StudySession s, DateTime today) => switch (this) {
@@ -101,20 +106,20 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     return Scaffold(
       appBar: AppBar(
         // Заголовок — название плана, а пока его нет — просто «План».
-        title: Text(plan?.title ?? 'План'),
+        title: Text(plan?.title ?? L.tr('План')),
         actions: [
           // Кнопка настроек расписания — только если план есть.
           if (plan != null)
             IconButton(
               key: const Key('plan_settings'),
-              tooltip: 'Настройки плана',
+              tooltip: L.tr('Настройки плана'),
               icon: const Icon(Icons.tune),
               onPressed: () => context.push('/plan/settings'),
             ),
           // Кнопка перехода к списку всех планов пользователя.
           IconButton(
             key: const Key('my_plans'),
-            tooltip: 'Мои планы',
+            tooltip: L.tr('Мои планы'),
             icon: const Icon(Icons.folder_copy_outlined),
             onPressed: () => context.push('/plans'),
           ),
@@ -124,17 +129,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         child: planAsync.when(
           // План загружается — индикатор.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — сообщение.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(activePlanProvider),
+          ),
           // Плана нет — пустое состояние с кнопкой «Создать план»
           // (ведёт в онбординг); план есть — список занятий.
           data: (plan) => plan == null
               ? EmptyState(
                   icon: Icons.calendar_month,
-                  title: 'Плана пока нет',
-                  message:
-                      'Создайте план, и здесь появится расписание по дням.',
-                  actionLabel: 'Создать план',
+                  title: L.tr('Плана пока нет'),
+                  message: L.tr(
+                    'Создайте план, и здесь появится расписание по дням.',
+                  ),
+                  actionLabel: L.tr('Создать план'),
                   onAction: () => context.push('/onboarding'),
                 )
               : _sessions(plan),
@@ -152,7 +161,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final today = ref.watch(todayProvider);
     return sessionsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(error: e),
+      error: (e, _) => ErrorView(
+        error: e,
+        onRetry: () => ref.invalidate(planSessionsProvider(plan.id)),
+      ),
       data: (all) {
         // Текст поиска без пробелов по краям и в нижнем регистре,
         // чтобы поиск не зависел от регистра букв.
@@ -196,8 +208,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   // Подпись «Выполнено N из M занятий» и, если есть,
                   // число пропущенных.
                   Text(
-                    'Выполнено ${progress.doneSessions} из ${progress.totalSessions} ${Fmt.plural(progress.totalSessions, 'занятия', 'занятий', 'занятий')}'
-                    '${progress.missedSessions > 0 ? ' · пропущено ${progress.missedSessions}' : ''}',
+                    L.tr('Выполнено {done} из {total} {word}', {
+                          'done': progress.doneSessions,
+                          'total': progress.totalSessions,
+                          'word': Fmt.plural(
+                            progress.totalSessions,
+                            'занятия',
+                            'занятий',
+                            'занятий',
+                          ),
+                        }) +
+                        (progress.missedSessions > 0
+                            ? L.tr(' · пропущено {n}', {
+                                'n': progress.missedSessions,
+                              })
+                            : ''),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
@@ -208,14 +233,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                     controller: _search,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'Поиск по темам',
+                      hintText: L.tr('Поиск по темам'),
                       prefixIcon: const Icon(Icons.search),
                       // Крестик очистки появляется, только когда в поле
                       // есть текст.
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Очистить',
+                              tooltip: L.tr('Очистить'),
                               icon: const Icon(Icons.clear),
                               onPressed: () => setState(_search.clear),
                             ),
@@ -255,11 +280,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 child: EmptyState(
                   icon: Icons.search_off,
                   title: query.isEmpty
-                      ? 'Нет занятий в разделе «${_filter.label}»'
-                      : 'Ничего не найдено',
+                      ? L.tr('Нет занятий в разделе «{filter}»', {
+                          'filter': _filter.label,
+                        })
+                      : L.tr('Ничего не найдено'),
                   message: query.isEmpty
                       ? null
-                      : 'Попробуйте изменить запрос или фильтр',
+                      : L.tr('Попробуйте изменить запрос или фильтр'),
                 ),
               )
             // Иначе — список занятий по дням.
@@ -276,7 +303,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         padding: const EdgeInsets.only(top: 12, bottom: 6),
                         child: Text(
                           isSameDay(entry.key, today)
-                              ? 'Сегодня, ${Fmt.day(entry.key)}'
+                              ? L.tr('Сегодня, {date}', {
+                                  'date': Fmt.day(entry.key),
+                                })
                               : Fmt.dayWithWeekday(entry.key),
                           style: Theme.of(context).textTheme.titleSmall,
                         ),

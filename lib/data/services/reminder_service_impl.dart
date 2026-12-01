@@ -9,6 +9,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/repositories/repositories.dart';
 
@@ -41,13 +42,15 @@ class LocalReminderService implements ReminderService {
   static const _instantId = 2;
 
   /// Внешний вид уведомления для каждой платформы.
-  static const _details = NotificationDetails(
+  /// Строится заново при каждом вызове, чтобы название канала было на
+  /// текущем языке интерфейса.
+  static NotificationDetails get _details => NotificationDetails(
     // Android: канал уведомлений (его название видно в настройках телефона)
     // с высокой важностью, чтобы уведомление всплывало на экране.
     android: AndroidNotificationDetails(
       'study_reminders',
-      'Напоминания о занятиях',
-      channelDescription: 'Ежедневное напоминание о плане обучения',
+      L.tr('Напоминания о занятиях'),
+      channelDescription: L.tr('Ежедневное напоминание о плане обучения'),
       importance: Importance.high,
       priority: Priority.high,
       // Белый силуэт логотипа в строке состояния и оранжевый акцент.
@@ -55,8 +58,8 @@ class LocalReminderService implements ReminderService {
       color: AppColors.orange,
     ),
     // iOS и Windows: настройки по умолчанию.
-    iOS: DarwinNotificationDetails(),
-    windows: WindowsNotificationDetails(),
+    iOS: const DarwinNotificationDetails(),
+    windows: const WindowsNotificationDetails(),
   );
 
   /// `true` на Android и iOS (в браузере — всегда `false`).
@@ -148,8 +151,8 @@ class LocalReminderService implements ReminderService {
     // потому что номер (_dailyId) тот же.
     await _plugin.zonedSchedule(
       id: _dailyId,
-      title: 'Время учиться 📚',
-      body: 'Откройте «Маршрут»: задачи на сегодня уже ждут.',
+      title: L.tr('Время учиться 📚'),
+      body: L.tr('Откройте «Маршрут»: задачи на сегодня уже ждут.'),
       // Местное время переводим в UTC (см. описание класса).
       scheduledDate: tz.TZDateTime.from(next.toUtc(), tz.UTC),
       notificationDetails: _details,

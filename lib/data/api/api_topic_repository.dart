@@ -3,6 +3,7 @@
 // (адреса /api/custom-topics и /api/favorites). Создание, чтение,
 // изменение и удаление своих тем — один из примеров CRUD через API.
 
+import '../../core/l10n/l10n.dart';
 import '../../domain/entities/topic.dart';
 import '../../domain/repositories/repositories.dart';
 import 'api_client.dart';
@@ -97,7 +98,7 @@ class ApiTopicRepository implements TopicRepository {
   }) async {
     // Тему каталога изменить нельзя — как и в версии с локальной базой.
     if (!isCustomId(topicId)) {
-      throw const AppException('Тему каталога нельзя изменить');
+      throw AppException(L.tr('Тему каталога нельзя изменить'));
     }
     await _api.put('/api/custom-topics/$topicId', {
       'title': title,
@@ -112,7 +113,7 @@ class ApiTopicRepository implements TopicRepository {
   @override
   Future<void> deleteCustomTopic(String topicId) async {
     if (!isCustomId(topicId)) {
-      throw const AppException('Тему каталога нельзя удалить');
+      throw AppException(L.tr('Тему каталога нельзя удалить'));
     }
     await _api.delete('/api/custom-topics/$topicId');
   }

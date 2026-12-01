@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/entities/topic.dart';
@@ -55,7 +56,7 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
   final _hours = TextEditingController(text: '2');
 
   /// Текст поля «Категория» (по умолчанию «Мои темы»).
-  final _category = TextEditingController(text: 'Мои темы');
+  final _category = TextEditingController(text: L.tr('Мои темы'));
 
   /// id тем каталога, после которых нужно изучать эту тему.
   final Set<String> _prerequisites = {};
@@ -160,13 +161,20 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
       // Успех: закрываем форму и показываем сообщение.
       if (mounted) {
         context.pop();
-        showSnack(context, _isEdit ? 'Тема сохранена' : 'Тема добавлена');
+        showSnack(
+          context,
+          _isEdit ? L.tr('Тема сохранена') : L.tr('Тема добавлена'),
+        );
       }
     } on Object catch (e) {
       // Ошибка: снова включаем кнопку и показываем красное сообщение.
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, 'Не удалось сохранить: $e', error: true);
+        showSnack(
+          context,
+          L.tr('Не удалось сохранить: {error}', {'error': e}),
+          error: true,
+        );
       }
     }
   }
@@ -183,7 +191,9 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
 
     return Scaffold(
       // Заголовок зависит от режима: изменение или создание.
-      appBar: AppBar(title: Text(_isEdit ? 'Изменить тему' : 'Новая тема')),
+      appBar: AppBar(
+        title: Text(_isEdit ? L.tr('Изменить тему') : L.tr('Новая тема')),
+      ),
       body: ContentFrame(
         // Пока данные не загружены — индикатор, потом — форма.
         child: !_loaded
@@ -197,7 +207,7 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                     // Подпись «Направление: ...», если направление известно.
                     if (direction != null)
                       Text(
-                        'Направление: ${direction.title}',
+                        L.tr('Направление: {name}', {'name': direction.title}),
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                     const SizedBox(height: 12),
@@ -205,7 +215,7 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                     TextFormField(
                       key: const Key('topic_title'),
                       controller: _title,
-                      decoration: const InputDecoration(labelText: 'Название'),
+                      decoration: InputDecoration(labelText: L.tr('Название')),
                       validator: Validators.title,
                     ),
                     const SizedBox(height: 12),
@@ -214,7 +224,7 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                       controller: _description,
                       minLines: 2,
                       maxLines: 5,
-                      decoration: const InputDecoration(labelText: 'Описание'),
+                      decoration: InputDecoration(labelText: L.tr('Описание')),
                     ),
                     const SizedBox(height: 12),
                     // Строка из двух полей: «Часы» (узкое) и «Категория»
@@ -230,9 +240,9 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: const InputDecoration(
-                              labelText: 'Часы',
-                              suffixText: 'ч',
+                            decoration: InputDecoration(
+                              labelText: L.tr('Часы'),
+                              suffixText: L.tr('ч'),
                             ),
                             validator: Validators.hours,
                           ),
@@ -243,11 +253,13 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                           // Поле «Категория»: обязательно к заполнению.
                           child: TextFormField(
                             controller: _category,
-                            decoration: const InputDecoration(
-                              labelText: 'Категория',
+                            decoration: InputDecoration(
+                              labelText: L.tr('Категория'),
                             ),
-                            validator: (v) =>
-                                Validators.requiredText(v, field: 'категорию'),
+                            validator: (v) => Validators.requiredText(
+                              v,
+                              field: L.tr('категорию'),
+                            ),
                           ),
                         ),
                       ],
@@ -257,12 +269,12 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                     if (direction != null) ...[
                       const SizedBox(height: 20),
                       Text(
-                        'Изучать после тем',
+                        L.tr('Изучать после тем'),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Генератор плана поставит тему после выбранных',
+                        L.tr('Генератор плана поставит тему после выбранных'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 8),
@@ -294,7 +306,7 @@ class _CustomTopicScreenState extends ConsumerState<CustomTopicScreen> {
                     FilledButton(
                       key: const Key('topic_save'),
                       onPressed: _saving ? null : _save,
-                      child: const Text('Сохранить'),
+                      child: Text(L.tr('Сохранить')),
                     ),
                   ],
                 ),

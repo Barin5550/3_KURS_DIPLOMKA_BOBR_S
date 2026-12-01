@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/direction.dart';
@@ -75,7 +76,12 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
     return directionsAsync.when(
       // Загрузка — индикатор, ошибка — сообщение об ошибке.
       loading: () => const Scaffold(body: LoadingView()),
-      error: (e, _) => Scaffold(body: ErrorView(error: e)),
+      error: (e, _) => Scaffold(
+        body: ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(directionsProvider),
+        ),
+      ),
       data: (directions) {
         // Направление активного плана (если план есть).
         final activeDirection = ref
@@ -95,7 +101,7 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
         );
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Темы'),
+            title: Text(L.tr('Темы')),
             // Под заголовком — полоса с чипами направлений высотой 56.
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(56),
@@ -116,7 +122,7 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('add_custom_topic'),
             icon: const Icon(Icons.add),
-            label: const Text('Своя тема'),
+            label: Text(L.tr('Своя тема')),
             onPressed: () =>
                 context.push('/topics/custom/new?direction=${direction.id}'),
           ),
@@ -175,13 +181,13 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
           controller: _search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Поиск по названию и описанию',
+            hintText: L.tr('Поиск по названию и описанию'),
             prefixIcon: const Icon(Icons.search),
             // Крестик «Очистить» появляется, только когда есть текст.
             suffixIcon: _search.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Очистить',
+                    tooltip: L.tr('Очистить'),
                     icon: const Icon(Icons.clear),
                     onPressed: () => setState(_search.clear),
                   ),
@@ -194,9 +200,13 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _chipButton('Все', null),
-              _chipButton('Избранное', _favorites, icon: Icons.star_rounded),
-              _chipButton('Мои', _mine),
+              _chipButton(L.tr('Все'), null),
+              _chipButton(
+                L.tr('Избранное'),
+                _favorites,
+                icon: Icons.star_rounded,
+              ),
+              _chipButton(L.tr('Мои'), _mine),
               for (final c in categories) _chipButton(c, c),
             ],
           ),
@@ -216,15 +226,17 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
             child: EmptyState(
               icon: _chip == _favorites ? Icons.star_border : Icons.search_off,
               title: _chip == _favorites
-                  ? 'В избранном пока пусто'
+                  ? L.tr('В избранном пока пусто')
                   : _chip == _mine
-                  ? 'Своих тем пока нет'
-                  : 'Ничего не найдено',
+                  ? L.tr('Своих тем пока нет')
+                  : L.tr('Ничего не найдено'),
               message: _chip == _favorites
-                  ? 'Нажмите на звёздочку у темы, чтобы добавить её сюда'
+                  ? L.tr('Нажмите на звёздочку у темы, чтобы добавить её сюда')
                   : _chip == _mine
-                  ? 'Добавьте тему, которой нет в каталоге, кнопкой «Своя тема»'
-                  : 'Попробуйте изменить запрос',
+                  ? L.tr(
+                      'Добавьте тему, которой нет в каталоге, кнопкой «Своя тема»',
+                    )
+                  : L.tr('Попробуйте изменить запрос'),
             ),
           )
         // Иначе — карточка для каждой подходящей темы.
@@ -422,9 +434,9 @@ class _TopicCard extends StatelessWidget {
                               color: AppColors.orange.withValues(alpha: .15),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'моя',
-                              style: TextStyle(
+                            child: Text(
+                              L.tr('моя'),
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.orange,
                               ),
@@ -442,7 +454,9 @@ class _TopicCard extends StatelessWidget {
                     // «После: ...» — темы-зависимости (не больше двух строк).
                     if (prerequisites.isNotEmpty)
                       Text(
-                        'После: ${prerequisites.join(', ')}',
+                        L.tr('После: {topics}', {
+                          'topics': prerequisites.join(', '),
+                        }),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -454,7 +468,9 @@ class _TopicCard extends StatelessWidget {
               ),
               // Звёздочка избранного: закрашенная оранжевая или контурная.
               IconButton(
-                tooltip: isFavorite ? 'Убрать из избранного' : 'В избранное',
+                tooltip: isFavorite
+                    ? L.tr('Убрать из избранного')
+                    : L.tr('В избранное'),
                 icon: Icon(
                   isFavorite ? Icons.star : Icons.star_border,
                   color: isFavorite ? AppColors.orange : null,
