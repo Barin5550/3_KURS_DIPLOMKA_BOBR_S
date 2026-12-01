@@ -55,7 +55,10 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         // Загрузка — индикатор, ошибка — сообщение, данные — список.
         child: notesAsync.when(
           loading: () => const LoadingView(),
-          error: (e, _) => ErrorView(error: e),
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(notesProvider(null)),
+          ),
           data: (notes) {
             // Заметок ещё нет совсем — пустое состояние с кнопкой
             // «Создать заметку».

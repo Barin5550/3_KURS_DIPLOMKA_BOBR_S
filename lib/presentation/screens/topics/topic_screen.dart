@@ -38,7 +38,10 @@ class TopicScreen extends ConsumerWidget {
       // Ошибка — экран с кнопкой «назад» и текстом ошибки.
       error: (e, _) => Scaffold(
         appBar: AppBar(),
-        body: ErrorView(error: e),
+        body: ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(topicByIdProvider(topicId)),
+        ),
       ),
       data: (topic) {
         // Тема не нашлась (например, её удалили) — пустое состояние

@@ -124,8 +124,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         child: planAsync.when(
           // План загружается — индикатор.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — сообщение.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(activePlanProvider),
+          ),
           // Плана нет — пустое состояние с кнопкой «Создать план»
           // (ведёт в онбординг); план есть — список занятий.
           data: (plan) => plan == null
@@ -152,7 +155,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final today = ref.watch(todayProvider);
     return sessionsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(error: e),
+      error: (e, _) => ErrorView(
+        error: e,
+        onRetry: () => ref.invalidate(planSessionsProvider(plan.id)),
+      ),
       data: (all) {
         // Текст поиска без пробелов по краям и в нижнем регистре,
         // чтобы поиск не зависел от регистра букв.

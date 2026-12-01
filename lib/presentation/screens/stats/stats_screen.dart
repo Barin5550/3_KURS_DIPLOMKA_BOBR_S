@@ -45,8 +45,11 @@ class StatsScreen extends ConsumerWidget {
         child: completedAsync.when(
           // Данные ещё грузятся — индикатор загрузки.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — экран ошибки.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(completedSessionsProvider),
+          ),
           // Данные получены — строим статистику.
           data: (completed) {
             // Нет ни занятий, ни помидоров — заглушка с подсказкой.

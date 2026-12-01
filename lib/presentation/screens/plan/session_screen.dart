@@ -64,8 +64,11 @@ class SessionScreen extends ConsumerWidget {
         child: sessionAsync.when(
           // Данные ещё грузятся — индикатор.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — сообщение.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) => ErrorView(
+            error: e,
+            onRetry: () => ref.invalidate(_sessionProvider(sessionId)),
+          ),
           data: (session) {
             // Занятия нет — объясняем возможную причину.
             if (session == null) {

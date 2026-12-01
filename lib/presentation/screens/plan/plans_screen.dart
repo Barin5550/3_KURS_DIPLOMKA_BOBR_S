@@ -42,8 +42,9 @@ class PlansScreen extends ConsumerWidget {
         child: plansAsync.when(
           // Планы загружаются — индикатор.
           loading: () => const LoadingView(),
-          // Ошибка загрузки — сообщение.
-          error: (e, _) => ErrorView(error: e),
+          // Ошибка загрузки — сообщение и кнопка «Повторить».
+          error: (e, _) =>
+              ErrorView(error: e, onRetry: () => ref.invalidate(plansProvider)),
           // Планов нет — пустое состояние; есть — список карточек.
           data: (plans) => plans.isEmpty
               ? const EmptyState(

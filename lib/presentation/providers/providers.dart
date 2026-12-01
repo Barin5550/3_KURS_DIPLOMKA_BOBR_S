@@ -345,6 +345,9 @@ class ServerUrlController extends Notifier<String> {
     // Сервер ответил: запоминаем адрес и переключаем на него клиент API.
     await ref.read(sessionStorageProvider).saveServerUrl(normalized);
     ref.read(apiClientProvider).baseUrl = normalized;
+    // Каталог мог не загрузиться со старого адреса, и эта ошибка осталась
+    // бы в провайдере: сбрасываем его, чтобы темы загрузились заново.
+    ref.invalidate(directionsProvider);
     state = normalized;
   }
 }

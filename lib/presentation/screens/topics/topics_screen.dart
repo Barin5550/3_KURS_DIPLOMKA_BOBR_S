@@ -75,7 +75,12 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
     return directionsAsync.when(
       // Загрузка — индикатор, ошибка — сообщение об ошибке.
       loading: () => const Scaffold(body: LoadingView()),
-      error: (e, _) => Scaffold(body: ErrorView(error: e)),
+      error: (e, _) => Scaffold(
+        body: ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(directionsProvider),
+        ),
+      ),
       data: (directions) {
         // Направление активного плана (если план есть).
         final activeDirection = ref
