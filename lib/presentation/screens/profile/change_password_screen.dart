@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
@@ -79,7 +80,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         // Возвращаемся на предыдущий экран (профиль).
         context.pop();
         // Всплывающее сообщение внизу экрана об успехе.
-        showSnack(context, 'Пароль изменён');
+        showSnack(context, L.tr('Пароль изменён'));
       }
     } on AppException catch (e) {
       // Ошибка из репозитория (например, неверный текущий пароль):
@@ -97,7 +98,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     // Scaffold — каркас экрана: верхняя панель и основная область.
     return Scaffold(
       // Верхняя панель с заголовком и кнопкой «назад».
-      appBar: AppBar(title: const Text('Сменить пароль')),
+      appBar: AppBar(title: Text(L.tr('Сменить пароль'))),
       // ContentFrame ограничивает ширину содержимого на широких экранах.
       body: ContentFrame(
         // Form объединяет поля, чтобы проверять их вместе по _formKey.
@@ -114,7 +115,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 controller: _old,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: 'Текущий пароль',
+                  labelText: L.tr('Текущий пароль'),
                   errorText: _oldError,
                 ),
                 validator: Validators.loginPassword,
@@ -126,9 +127,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 key: const Key('new_password'),
                 controller: _new,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Новый пароль',
-                  helperText: 'Не менее 8 символов, буквы и цифры',
+                decoration: InputDecoration(
+                  labelText: L.tr('Новый пароль'),
+                  helperText: L.tr('Не менее 8 символов, буквы и цифры'),
                 ),
                 validator: Validators.password,
               ),
@@ -139,8 +140,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 key: const Key('confirm_password'),
                 controller: _confirm,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Повторите новый пароль',
+                decoration: InputDecoration(
+                  labelText: L.tr('Повторите новый пароль'),
                 ),
                 validator: Validators.confirmPassword(() => _new.text),
               ),
@@ -150,7 +151,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               FilledButton(
                 key: const Key('password_save'),
                 onPressed: _saving ? null : _save,
-                child: const Text('Сменить пароль'),
+                child: Text(L.tr('Сменить пароль')),
               ),
             ],
           ),

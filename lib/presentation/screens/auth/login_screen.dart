@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../providers/providers.dart';
@@ -73,7 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         // Проверяем, что экран ещё открыт.
         if (mounted) {
-          showSnack(context, 'Аккаунт создан. Войдите, чтобы продолжить');
+          showSnack(context, L.tr('Аккаунт создан. Войдите, чтобы продолжить'));
         }
       });
     }
@@ -114,7 +115,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) setState(() => _error = e.message);
     } on Object catch (e) {
       // Любая другая непредвиденная ошибка.
-      if (mounted) setState(() => _error = 'Не удалось войти: $e');
+      if (mounted) {
+        setState(
+          () => _error = L.tr('Не удалось войти: {error}', {'error': e}),
+        );
+      }
     } finally {
       // В любом случае выключаем индикатор загрузки.
       if (mounted) setState(() => _loading = false);
@@ -151,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const SizedBox(height: 20),
                       // Заголовок экрана.
                       Text(
-                        'С возвращением!',
+                        L.tr('С возвращением!'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -160,7 +165,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const SizedBox(height: 6),
                       // Подзаголовок серым цветом.
                       Text(
-                        'Войдите, чтобы продолжить обучение',
+                        L.tr('Войдите, чтобы продолжить обучение'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -197,14 +202,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _submit(),
                         decoration: InputDecoration(
-                          labelText: 'Пароль',
+                          labelText: L.tr('Пароль'),
                           prefixIcon: const Icon(Icons.lock_outline),
                           // Кнопка-«глаз» справа: показать или
                           // скрыть пароль.
                           suffixIcon: IconButton(
                             tooltip: _obscure
-                                ? 'Показать пароль'
-                                : 'Скрыть пароль',
+                                ? L.tr('Показать пароль')
+                                : L.tr('Скрыть пароль'),
                             icon: Icon(
                               _obscure
                                   ? Icons.visibility
@@ -224,7 +229,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       CheckboxListTile(
                         value: _remember,
                         onChanged: (v) => setState(() => _remember = v ?? true),
-                        title: const Text('Запомнить меня'),
+                        title: Text(L.tr('Запомнить меня')),
                         // Квадратик слева от текста.
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
@@ -275,14 +280,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Войти'),
+                            : Text(L.tr('Войти')),
                       ),
                       const SizedBox(height: 12),
                       // Ссылка на экран регистрации (/register).
                       TextButton(
                         key: const Key('go_register'),
                         onPressed: () => context.go('/register'),
-                        child: const Text('Нет аккаунта? Зарегистрироваться'),
+                        child: Text(L.tr('Нет аккаунта? Зарегистрироваться')),
                       ),
                       // Адрес сервера API: все данные приложение получает
                       // с сервера, поэтому адрес можно проверить и

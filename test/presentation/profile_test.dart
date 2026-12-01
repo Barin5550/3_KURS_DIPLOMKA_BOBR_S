@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:marshrut/core/l10n/l10n.dart';
 import 'package:marshrut/data/db/app_database.dart';
 import 'package:marshrut/data/services/reminder_service_impl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_app.dart';
 
@@ -34,6 +36,10 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Докручиваем так, чтобы переключатель был виден целиком, а не
+    // прятался под нижней панелью вкладок.
+    await tester.ensureVisible(find.byKey(const Key('reminder_switch')));
+    await settle(tester);
   }
 
   Future<void> finish(WidgetTester tester) async {
@@ -105,6 +111,26 @@ void main() {
     expect(find.text('Аккаунт и данные удалены'), findsOneWidget);
     final users = await tester.runAsync(() => db.select(db.users).get());
     expect(users, isEmpty);
+    await finish(tester);
+  });
+
+  testWidgets('язык переключается на английский и сохраняется', (tester) async {
+    await openProfile(tester, NoopReminderService());
+    await tester.ensureVisible(find.byKey(const Key('language_switch')));
+    await settle(tester);
+    await tester.tap(find.text('English'));
+    await settle(tester);
+    // Вкладки и главная — по-английски.
+    expect(find.text('Profile'), findsWidgets);
+    expect(find.text('Профиль'), findsNothing);
+    await tester.tap(find.text('Home').last);
+    await settle(tester);
+    expect(find.text('Hi, Ира!'), findsOneWidget);
+    // Выбор запомнен на устройстве.
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    expect(prefs!.getString('language'), 'en');
+    // Возвращаем русский, чтобы не влиять на другие тесты.
+    L.use(L.ru);
     await finish(tester);
   });
 }

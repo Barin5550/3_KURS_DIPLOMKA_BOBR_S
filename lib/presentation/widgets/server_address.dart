@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../domain/repositories/repositories.dart';
 import '../providers/providers.dart';
 import 'common.dart';
@@ -24,7 +25,11 @@ class ServerAddressButton extends ConsumerWidget {
       key: const Key('server_settings'),
       icon: const Icon(Icons.dns_outlined),
       // Схему «http://» не показываем, чтобы строка была короче.
-      label: Text('Сервер: ${url.replaceFirst(RegExp('^https?://'), '')}'),
+      label: Text(
+        L.tr('Сервер: {address}', {
+          'address': url.replaceFirst(RegExp('^https?://'), ''),
+        }),
+      ),
       onPressed: () => _open(context, ref),
     );
   }
@@ -37,7 +42,7 @@ class ServerAddressButton extends ConsumerWidget {
       builder: (_) => const ServerAddressDialog(),
     );
     if (saved != true || !context.mounted) return;
-    showSnack(context, 'Связь с сервером есть, адрес сохранён');
+    showSnack(context, L.tr('Связь с сервером есть, адрес сохранён'));
     // Если пользователь отмечал «Запомнить меня», войдём без пароля.
     await ref.read(authControllerProvider.notifier).restoreSession();
   }
@@ -93,15 +98,17 @@ class _ServerAddressDialogState extends ConsumerState<ServerAddressDialog> {
   /// Строит окно.
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Сервер API'),
+    title: Text(L.tr('Сервер API')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Подсказка, где взять адрес.
-        const Text(
-          'Адрес компьютера, на котором запущен сервер «Маршрут». Его '
-          'показывает окно сервера, например http://192.168.1.5:8080.',
+        Text(
+          L.tr(
+            'Адрес компьютера, на котором запущен сервер «Маршрут». Его '
+            'показывает окно сервера, например http://192.168.1.5:8080.',
+          ),
         ),
         const SizedBox(height: 16),
         // Поле адреса с клавиатурой для ссылок.
@@ -111,7 +118,7 @@ class _ServerAddressDialogState extends ConsumerState<ServerAddressDialog> {
           keyboardType: TextInputType.url,
           autocorrect: false,
           decoration: InputDecoration(
-            labelText: 'Адрес сервера',
+            labelText: L.tr('Адрес сервера'),
             errorText: _error,
             errorMaxLines: 4,
           ),
@@ -123,7 +130,7 @@ class _ServerAddressDialogState extends ConsumerState<ServerAddressDialog> {
       // Закрыть окно без изменений.
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),
-        child: const Text('Отмена'),
+        child: Text(L.tr('Отмена')),
       ),
       // Проверить связь и сохранить; во время проверки — индикатор.
       FilledButton(
@@ -135,7 +142,7 @@ class _ServerAddressDialogState extends ConsumerState<ServerAddressDialog> {
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2.5),
               )
-            : const Text('Проверить и сохранить'),
+            : Text(L.tr('Проверить и сохранить')),
       ),
     ],
   );

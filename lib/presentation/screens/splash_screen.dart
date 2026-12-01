@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../providers/providers.dart';
 import '../widgets/common.dart';
@@ -123,7 +124,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   const SizedBox(height: 8),
                   // Подзаголовок полупрозрачным белым цветом.
                   Text(
-                    'Персональный план обучения',
+                    L.tr('Персональный план обучения'),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: .75),
                       fontSize: 16,

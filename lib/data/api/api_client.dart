@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/l10n/l10n.dart';
 import '../../domain/repositories/repositories.dart';
 
 /// Ошибка, которую вернул сервер (код ответа 4xx или 5xx).
@@ -116,12 +117,17 @@ class ApiClient {
     try {
       uri = Uri.parse('$_baseUrl$path').replace(queryParameters: query);
     } on FormatException {
-      throw ConnectionException('Неверный адрес сервера: $_baseUrl');
+      throw ConnectionException(
+        L.tr('Неверный адрес сервера: {address}', {'address': _baseUrl}),
+      );
     }
     // Адрес без хоста (например, пустой) отправить нельзя.
     if (!uri.hasAuthority || !uri.scheme.startsWith('http')) {
       throw ConnectionException(
-        'Неверный адрес сервера: «$_baseUrl». Пример: http://192.168.1.5:8080',
+        L.tr(
+          'Неверный адрес сервера: «{address}». Пример: http://192.168.1.5:8080',
+          {'address': _baseUrl},
+        ),
       );
     }
     // Готовим запрос: метод, адрес, заголовки и тело в JSON.
@@ -145,13 +151,18 @@ class ApiClient {
       response = await http.Response.fromStream(streamed).timeout(timeout);
     } on TimeoutException {
       throw ConnectionException(
-        'Сервер $_baseUrl не отвечает. Проверьте, что сервер запущен.',
+        L.tr('Сервер {address} не отвечает. Проверьте, что сервер запущен.', {
+          'address': _baseUrl,
+        }),
       );
     } on http.ClientException {
       // Нет сети, сервер выключен или адрес неверный.
       throw ConnectionException(
-        'Нет связи с сервером $_baseUrl. Проверьте, что сервер запущен и '
-        'телефон в той же сети Wi-Fi.',
+        L.tr(
+          'Нет связи с сервером {address}. Проверьте, что сервер запущен и '
+          'телефон в той же сети Wi-Fi.',
+          {'address': _baseUrl},
+        ),
       );
     }
 
@@ -163,7 +174,9 @@ class ApiClient {
     } on FormatException {
       throw ApiException(
         response.statusCode,
-        'Сервер вернул ответ не в формате JSON (код ${response.statusCode})',
+        L.tr('Сервер вернул ответ не в формате JSON (код {code})', {
+          'code': response.statusCode,
+        }),
       );
     }
 
@@ -173,10 +186,11 @@ class ApiClient {
       if (method != 'GET') _changes.add(null);
       return data;
     }
-    // Текст ошибки сервер присылает в поле error.
+    // Текст ошибки сервер присылает в поле error (по-русски); L.tr
+    // переводит его, если выбран английский и перевод есть в словаре.
     final message = data is Map && data['error'] is String
-        ? data['error'] as String
-        : 'Ошибка сервера (код ${response.statusCode})';
+        ? L.tr(data['error'] as String)
+        : L.tr('Ошибка сервера (код {code})', {'code': response.statusCode});
     // 401 — токен недействителен: просим войти заново.
     if (response.statusCode == 401) onUnauthorized?.call();
     throw ApiException(response.statusCode, message);
@@ -187,8 +201,8 @@ class ApiClient {
   Future<void> checkHealth() async {
     final data = await get('/api/health');
     if (data is! Map || data['service'] != 'Маршрут') {
-      throw const ConnectionException(
-        'По этому адресу отвечает не сервер «Маршрута»',
+      throw ConnectionException(
+        L.tr('По этому адресу отвечает не сервер «Маршрута»'),
       );
     }
   }

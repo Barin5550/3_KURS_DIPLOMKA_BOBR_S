@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/repositories/auth_repository_impl.dart';
 import '../../../domain/repositories/repositories.dart';
@@ -84,7 +85,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) {
         // Возвращаемся на экран профиля и показываем сообщение об успехе.
         context.pop();
-        showSnack(context, 'Профиль сохранён');
+        showSnack(context, L.tr('Профиль сохранён'));
       }
     } on AppException catch (e) {
       // Ошибку из репозитория показываем под полем email.
@@ -106,7 +107,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         : _name.text.trim()[0].toUpperCase();
     // Scaffold — каркас экрана: верхняя панель и основная область.
     return Scaffold(
-      appBar: AppBar(title: const Text('Редактировать профиль')),
+      appBar: AppBar(title: Text(L.tr('Редактировать профиль'))),
       // ContentFrame ограничивает ширину содержимого на широких экранах.
       body: ContentFrame(
         // Form объединяет поля, чтобы проверять их вместе по _formKey.
@@ -155,9 +156,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 key: const Key('edit_name'),
                 controller: _name,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'Имя',
-                  prefixIcon: Icon(Icons.person_outline),
+                decoration: InputDecoration(
+                  labelText: L.tr('Имя'),
+                  prefixIcon: const Icon(Icons.person_outline),
                 ),
                 validator: Validators.name,
               ),
@@ -180,7 +181,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               FilledButton(
                 key: const Key('edit_save'),
                 onPressed: _saving ? null : _save,
-                child: const Text('Сохранить'),
+                child: Text(L.tr('Сохранить')),
               ),
             ],
           ),
