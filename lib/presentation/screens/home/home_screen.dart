@@ -105,7 +105,10 @@ class _HomeBody extends ConsumerWidget {
     // Показываем загрузку, ошибку или данные по состоянию списка занятий.
     return sessionsAsync.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(error: e),
+      error: (e, _) => ErrorView(
+        error: e,
+        onRetry: () => ref.invalidate(planSessionsProvider(plan.id)),
+      ),
       data: (sessions) {
         // Сводка по плану: сколько минут сделано, сколько пропущено и т. д.
         final progress = PlanProgress.fromSessions(sessions, today);
@@ -148,7 +151,7 @@ class _HomeBody extends ConsumerWidget {
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
             ),
-            // На сегодня занятий нет — карточка «выходной» с датой
+            // На сегодня занятий нет — карточка «выходной» с темой и датой
             // следующего занятия или сообщением, что план выполнен.
             if (todays.isEmpty)
               Card(
@@ -158,7 +161,8 @@ class _HomeBody extends ConsumerWidget {
                   subtitle: Text(
                     next == null
                         ? 'Все занятия плана выполнены!'
-                        : 'Следующее: ${Fmt.dayWithWeekday(next.date)}',
+                        : 'Следующее: ${next.topicTitle}, '
+                              '${Fmt.dayWithWeekday(next.date)}',
                   ),
                 ),
               )
