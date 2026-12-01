@@ -68,9 +68,9 @@ class SessionStorageImpl implements SessionStorage {
   Future<void> saveServerUrl(String url) => _prefs.setString(_serverKey, url);
 
   /// Тема оформления: 'system', 'light' или 'dark'.
-  /// Если пользователь ещё ничего не выбирал — 'system' (как в системе).
+  /// Если пользователь ещё ничего не выбирал — 'dark' (тёмная тема).
   @override
-  String get themeMode => _prefs.getString(_themeKey) ?? 'system';
+  String get themeMode => _prefs.getString(_themeKey) ?? 'dark';
 
   /// Запоминает выбранную тему оформления.
   @override

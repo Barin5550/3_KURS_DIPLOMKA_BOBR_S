@@ -82,14 +82,14 @@ abstract final class AppTheme {
           onSecondary: Colors.white,
           // Светло-голубой третичный цвет.
           tertiary: const Color(0xFF9DB4FF),
-          // Фон и «слои» поверхностей: от самого тёмного к более светлому
-          // синему — чем выше слой, тем он светлее.
-          surface: AppColors.navyDark,
-          surfaceContainerLowest: AppColors.navyDeep,
-          surfaceContainerLow: const Color(0xFF13234A),
-          surfaceContainer: const Color(0xFF172952),
-          surfaceContainerHigh: const Color(0xFF1C305E),
-          surfaceContainerHighest: const Color(0xFF22386A),
+          // Фон и «слои» поверхностей: почти чёрный фон с лёгким синим
+          // оттенком, каждый следующий слой чуть светлее и синее.
+          surface: const Color(0xFF0B0D14),
+          surfaceContainerLowest: const Color(0xFF000000),
+          surfaceContainerLow: const Color(0xFF0F1320),
+          surfaceContainer: const Color(0xFF131A2B),
+          surfaceContainerHigh: const Color(0xFF182236),
+          surfaceContainerHighest: const Color(0xFF1E2A42),
         );
     // Общие настройки виджетов собираются в _build.
     return _build(scheme);
